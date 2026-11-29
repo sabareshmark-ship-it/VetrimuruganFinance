@@ -109,11 +109,15 @@ html,body{background:#fff!important;color:#000!important;padding:0!important;mar
 <div id="tst"></div>
 <script type="module">
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,sendPasswordResetEmail,reauthenticateWithCredential,EmailAuthProvider,verifyBeforeUpdateEmail,updatePassword,deleteUser} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,setDoc,updateDoc,onSnapshot,query,where,writeBatch,getDocs,deleteDoc,runTransaction} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const cfg={apiKey:"AIzaSyBNIR2oFEJrcvqcGCBibX6vWCKqIrjMxX0",authDomain:"collection-app-f5e97.firebaseapp.com",projectId:"collection-app-f5e97",storageBucket:"collection-app-f5e97.firebasestorage.app",messagingSenderId:"820066396874",appId:"1:820066396874:web:c09be2d040eaaa4455a233"};
-const app=initializeApp(cfg),auth=getAuth(app);
+const AC_KEY="6LeU-TcuAAAAACb6K2QEiiklHN0aqy5F1ncczp0U";
+const app=initializeApp(cfg);
+if(AC_KEY!=="YOUR_SITE_KEY"){if(location.hostname==="localhost"||location.hostname==="127.0.0.1")self.FIREBASE_APPCHECK_DEBUG_TOKEN=true;try{initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(AC_KEY),isTokenAutoRefreshEnabled:true})}catch(e){console.error(e)}}
+const auth=getAuth(app);
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 
 /* ---------- QR code (byte mode, level M, versions 1-10) ---------- */

@@ -16,11 +16,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-app
 <script type="module">
 /*FB*/
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js";
 import {getFirestore,doc,getDoc} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 const CFG={apiKey:"AIzaSyBNIR2oFEJrcvqcGCBibX6vWCKqIrjMxX0",authDomain:"collection-app-f5e97.firebaseapp.com",projectId:"collection-app-f5e97",storageBucket:"collection-app-f5e97.firebasestorage.app",messagingSenderId:"820066396874",appId:"1:820066396874:web:c09be2d040eaaa4455a233"};
 let K=new URLSearchParams(location.search).get('k');
 try{if(K){sessionStorage.setItem('rk',K);history.replaceState(null,'',location.pathname)}else K=sessionStorage.getItem('rk')}catch(e){}
-const getShare=async k=>{const s=await getDoc(doc(getFirestore(initializeApp(CFG)),'shares',k));return s.exists()?s.data():null};
+const AC_KEY="6LeU-TcuAAAAACb6K2QEiiklHN0aqy5F1ncczp0U";
+const app=initializeApp(CFG);
+if(AC_KEY!=="YOUR_SITE_KEY"){try{initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(AC_KEY),isTokenAutoRefreshEnabled:true})}catch(e){console.error(e)}}
+const getShare=async k=>{const s=await getDoc(doc(getFirestore(app),'shares',k));return s.exists()?s.data():null};
 /*FBEND*/
 const o=document.getElementById('o');
 const inr=n=>'\u20b9'+Math.round(n).toLocaleString('en-IN');
