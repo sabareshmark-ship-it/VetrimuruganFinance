@@ -167,7 +167,7 @@ const $=id=>document.getElementById(id);
 const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');
 document.addEventListener('click',e=>{if(UI.pfx&&!e.target.closest('.pfm')){UI.pfx=false;render()}});
 const MR={tab:'del',f:'all',sel:new Set(),cf:false,ed:null,dl:false};
-let ST={};const hvDelOn=()=>ST.hvDelete!==false;
+let ST={};const delOn=k=>ST[k]!==false,hvDelOn=()=>delOn('hvDelete');
 const sec=()=>getAuth(getApps().find(a=>a.name==='sec')||initializeApp(cfg,'sec'));
 async function ownerOk(pin){try{const u=auth.currentUser;await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pin));return true}catch(e){return false}}
 function mrItems(){const o=[];
@@ -181,8 +181,10 @@ function mrDelBody(A){const T=['all','Customer','Loan','Payment','Handover','Pro
   const chips=T.map(t=>`<span class="${MR.f===t?'on':''}" onclick="H.mrF('${t}')">${t==='all'?'All':t+'s'} ${t==='all'?A.length:A.filter(i=>i.t===t).length}</span>`).join('');
   const rows=v.map(i=>`<label class="mri"><input type="checkbox" data-k="${i.col}:${i.id}" ${MR.sel.has(i.col+':'+i.id)?'checked':''} onchange="H.mrT(this.dataset.k)"><div><div class="mra"><span class="tg">${i.t}</span>${esc(i.a)}</div><div class="mrb">${esc(i.b)}</div><div class="mrb">Deleted ${i.d.deletedAt?new Date(i.d.deletedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''} by ${esc(disp(i.d.deletedByName||'?'))}${i.d.reason?' \u00b7 '+esc(i.d.reason):''}</div></div></label>`).join('');
   return `<div class="mute" style="margin-bottom:8px">Tick entries and delete them for good. A backup file downloads first.</div><div class="mrc">${chips}</div>`+(v.length?`<div class="card" style="padding:0 14px">${rows}</div>`:'<div class="card mute" style="text-align:center;padding:28px">No deleted entries.</div>')}
-function mrSetBody(){const on=hvDelOn();
-  return `<div class="card"><div class="row"><div><b>Delete button for received entries</b><div class="mute" style="margin-top:4px">Handover tab, Received entries. When off, the Delete button is hidden for everyone, including you.</div></div><span class="pill ${on?'Active':'Closed'}">${on?'On':'Off'}</span></div><button class="btn ${on?'alt':''}" style="margin-top:12px" onclick="H.mrHv(${on?'false':'true'})">${on?'Turn off delete button':'Turn on delete button'}</button></div><div class="mute" style="margin:10px 2px">Entries already deleted stay in the Deleted tab and can still be restored.</div>`}
+function mrSetBody(){
+  const I=[['hvDelete','Received entries','Handover tab, Received entries'],['custDelete','Customer','Customer details, Delete this customer'],['payDelete','Payment entries','Loan details, Payment history'],['docDelete','Documents','Customer documents viewer']];
+  const cards=I.map(([k,t,w])=>{const on=delOn(k);return `<div class="card" style="margin-bottom:10px"><div class="row"><div><b>${t}</b><div class="mute" style="margin-top:2px">${w}</div></div><span class="pill ${on?'Active':'Closed'}">${on?'On':'Off'}</span></div><button class="btn sm ${on?'alt':''}" style="margin-top:10px" onclick="H.mrDelSet('${k}',${on?'false':'true'})">${on?'Turn off delete button':'Turn on delete button'}</button></div>`}).join('');
+  return `<div class="mute" style="margin-bottom:10px">Choose where the Delete button shows. When off, it is hidden for everyone, including you. Entries already deleted stay in the Deleted tab and can still be restored.</div>${cards}`}
 function mrEmpBody(){const L=D.users.filter(u=>(u.role==='employee'||u.role==='spectator')&&!u.deleted);
   return `<div class="mute" style="margin-bottom:10px">Edit or remove staff accounts. Every change needs your management PIN.</div>`+(L.length?L.map(u=>{const off=u.active===false,n=D.customers.filter(c=>c.emp===u.id).length;
     return `<div class="card mre"><div class="av">${esc((u.name||'?').trim().charAt(0).toUpperCase())}</div><div class="mrg"><b>${esc(u.name)}</b><div class="mrb">${u.role==='spectator'?'Spectator':'Employee'} \u00b7 ${esc(u.phone)}${u.role==='employee'?' \u00b7 '+n+' customers':''}</div></div><span class="pill ${off?'Closed':'Active'}">${off?'Disabled':'Active'}</span><button class="btn sm" onclick="H.mrEdit('${u.id}')">Edit</button></div>`}).join(''):'<div class="card mute">No staff accounts yet.</div>')}
@@ -342,8 +344,8 @@ const H=window.H={
   mrDraw(){const A=mrItems(),del=MR.tab==='del',n=MR.sel.size;
     $('pop').innerHTML=`<div class="mr"><div class="mrw"><div class="mrh"><div><b>Maintenance room</b><div class="mrb">Private tools for management</div></div><button class="btn sm" onclick="H.mrClose()">Close</button></div><div class="mrt"><button class="${del?'on':''}" onclick="H.mrTab('del')">Deleted entries${A.length?' ('+A.length+')':''}</button><button class="${MR.tab==='emp'?'on':''}" onclick="H.mrTab('emp')">Employees</button><button class="${MR.tab==='set'?'on':''}" onclick="H.mrTab('set')">Settings</button></div>${del?mrDelBody(A):MR.tab==='set'?mrSetBody():mrEmpBody()}</div></div>${del?`<div class="mrbar"><button class="btn alt" onclick="H.mrAll()">Select all</button><button class="btn alt" onclick="H.mrNone()">Clear</button><button class="btn dng" style="flex:1.4" ${n?'':'disabled'} onclick="H.mrAsk()">${n?'Delete ('+n+')':'Delete'}</button></div>`:''}${MR.cf?`<div class="ov" style="z-index:40"><div class="card" style="width:100%;max-width:380px"><b style="color:var(--red,#c62828)">Delete ${n} entr${n>1?'ies':'y'} permanently?</b><div class="mute" style="margin:8px 0 12px">A backup file downloads first. This cannot be undone. Related entries (like a customer's loans) are removed only if you selected them. Enter your management PIN to confirm.</div><input id="mpin" type="password" inputmode="numeric" maxlength="6" placeholder="Your management PIN"><button class="btn dng" style="margin-top:12px" onclick="H.mrYes()">Delete permanently</button><button class="btn alt" style="margin-top:8px" onclick="H.mrNo()">Cancel</button></div></div>`:''}${MR.ed?mrSheet():''}`},
   mrClose(){MR.cf=false;MR.ed=null;MR.dl=false;$('pop').innerHTML=''},
-  mrHv(on){if(!own())return;ST={...ST,hvDelete:on};H.mrDraw();R();
-    setDoc(doc(db,'meta','settings'),{hvDelete:on,by:ME.uid,at:Date.now()},{merge:true}).then(()=>flash(on?'Delete button turned on':'Delete button turned off')).catch(()=>{ST={...ST,hvDelete:!on};H.mrDraw();R();flash('Could not save')})},
+  mrDelSet(k,on){if(!own())return;ST={...ST,[k]:on};H.mrDraw();R();
+    setDoc(doc(db,'meta','settings'),{[k]:on,by:ME.uid,at:Date.now()},{merge:true}).then(()=>flash(on?'Delete button turned on':'Delete button turned off')).catch(()=>{ST={...ST,[k]:!on};H.mrDraw();R();flash('Could not save')})},
   mrTab(t){MR.tab=t;MR.sel.clear();MR.cf=false;MR.ed=null;H.mrDraw()},
   mrF(f){MR.f=f;H.mrDraw()},
   mrT(k){MR.sel.has(k)?MR.sel.delete(k):MR.sel.add(k);H.mrDraw()},
@@ -519,7 +521,7 @@ const H=window.H={
     }catch(e){flash('Could not read this image')}
   },
   delProof(id){
-    if(!own())return;const p=D.proofs.find(x=>x.id===id);if(!p)return;
+    if(!own())return;if(!delOn('docDelete'))return flash('Delete is turned off in Maintenance room');const p=D.proofs.find(x=>x.id===id);if(!p)return;
     const reason=prompt('Delete this document?\nIt moves to the Deleted tab and can be restored.\n\nType a reason (optional), then tap OK:');
     if(reason===null)return;
     updateDoc(doc(db,'proofs',id),{deleted:true,deletedAt:Date.now(),deletedBy:ME.uid,deletedByName:ME.name,reason:reason.trim(),prevEmp:p.emp,emp:'_deleted'}).then(()=>{UI.view=null;flash('Document moved to Deleted')}).catch(()=>flash('Could not delete'));
@@ -533,7 +535,7 @@ const H=window.H={
     setDoc(doc(collection(db,'handovers')),{emp:id,amount:a,date:d,dnum:+d.replace(/-/g,''),time:new Date().toTimeString().slice(0,5),mode:m,note:n,by:ME.uid,ts:Date.now()}).then(()=>flash('Saved')).catch(()=>flash('Could not save'));H.popNo()},
   hdy(n){const d=addDays(UI.hd&&UI.hd<=TODAY?UI.hd:TODAY,n);UI.hd=d>TODAY?TODAY:d;render()},
   delPay(id){
-    if(!own())return;const p=D.payments.find(x=>x.id===id);if(!p)return;
+    if(!own())return;if(!delOn('payDelete'))return flash('Delete is turned off in Maintenance room');const p=D.payments.find(x=>x.id===id);if(!p)return;
     const reason=prompt('Delete this payment of '+inr(p.amount)+' ('+p.date+')?\nIt moves to the Deleted tab and can be restored.\n\nType a reason (optional), then tap OK:');
     if(reason===null)return;
     updateDoc(doc(db,'payments',id),{deleted:true,deletedAt:Date.now(),deletedBy:ME.uid,deletedByName:ME.name,reason:reason.trim(),prevLemp:p.lemp,lemp:'_deleted'}).then(()=>flash('Payment moved to Deleted')).catch(()=>flash('Could not delete'));
@@ -549,7 +551,7 @@ const H=window.H={
     updateDoc(doc(db,'handovers',id),{deleted:false,restoredAt:Date.now()}).then(()=>flash('Entry restored')).catch(()=>flash('Could not restore'));
   },
   async delCust(){
-    if(!own())return;
+    if(!own())return;if(!delOn('custDelete'))return flash('Delete is turned off in Maintenance room');
     const id=UI.cust,c=cust(id);
     const reason=prompt('Delete '+c.name+' with all loans, payments and documents?\nThey move to the Deleted tab and can be restored.\n\nType a reason (optional), then tap OK:');
     if(reason===null)return;
@@ -804,12 +806,12 @@ function detailsView(c){
   const ps=D.proofs.filter(p=>p.cid===c.id);
   o+='<h2>Proof documents</h2>'+(ps.length?`<div class="proofs">${ps.map(p=>`<div class="proof"><img src="${esc(p.data)}" alt="${esc(p.type)}" onclick="H.set('view','${p.id}')"><span>${esc(p.type)}${p._p?' (pending)':''}</span></div>`).join('')}</div>`:'<div class="card mute">No documents uploaded yet.</div>');
   o+=`<div class="card"><b>Upload a document</b><label for="pt">Type</label><select id="pt">${PTYPES.map(t=>`<option>${t}</option>`).join('')}</select><label for="pf">Take a photo or choose one (uploads straight away)</label><input id="pf" type="file" accept="image/*" style="height:auto;padding:12px" onchange="H.upload()"></div>`;
-  if(own())o+=`<button class="btn alt" style="color:var(--red);margin-top:20px" onclick="H.delCust()">Delete this customer</button>`;
+  if(own()&&delOn('custDelete'))o+=`<button class="btn alt" style="color:var(--red);margin-top:20px" onclick="H.delCust()">Delete this customer</button>`;
   return o;
 }
 function viewer(){
   const p=UI.view&&D.proofs.find(x=>x.id===UI.view);if(!p)return '';
-  return `<div class="ov" onclick="H.set('view',null)"><img src="${esc(p.data)}" alt="${esc(p.type)}"><div style="color:#fff;font-weight:700">${esc(p.type)}</div>${own()?`<button class="btn alt" style="width:auto;padding:0 28px;margin-top:0" onclick="event.stopPropagation();H.delProof('${p.id}')">Delete</button>`:''}<button class="btn" style="width:auto;padding:0 36px;margin-top:0">Close</button></div>`;
+  return `<div class="ov" onclick="H.set('view',null)"><img src="${esc(p.data)}" alt="${esc(p.type)}"><div style="color:#fff;font-weight:700">${esc(p.type)}</div>${own()&&delOn('docDelete')?`<button class="btn alt" style="width:auto;padding:0 28px;margin-top:0" onclick="event.stopPropagation();H.delProof('${p.id}')">Delete</button>`:''}<button class="btn" style="width:auto;padding:0 36px;margin-top:0">Close</button></div>`;
 }
 function loginView(){return `${BAN}<div class="card"><h2 style="margin-top:0">Log in</h2>${ERR?`<div class="bar" role="alert">${esc(ERR)}</div>`:''}<label for="ph" style="margin-top:0">Phone number (management can use email)</label><input id="ph" inputmode="email" autocomplete="username" value="${esc(LS.get('vmf_user')||'')}"><label for="pin">PIN (6 digits)</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter')H.login()"><label class="chk"><input type="checkbox" id="rm"${LS.get('vmf_user')?' checked':''}> Remember me (management only)</label><button class="btn" onclick="H.login()">Log in</button><div style="text-align:center;margin-top:14px"><a href="#" onclick="H.forgot();return false">Forgot password? (management only)</a></div></div>`}
 
@@ -866,8 +868,8 @@ function custTab(){
     if(!l)return o+'<div class="card mute">No active loan. See the Loans tab for history.</div>';
     const pd=paid(l),dl=diff(due(l),TODAY);
     o+=`<div class="card"><div class="row"><b>Loan ${LID(l)}</b><span class="pill ${status(l)}">${status(l)}</span></div><div class="stats" style="margin-top:10px"><div><span class="mute">Loan amount</span><br><b>${inr(l.amount)}</b></div><div><span class="mute">Given in hand</span><br><b>${inr(l.given)}</b></div><div><span class="mute">Repaid</span><br><b>${inr(pd)}</b></div><div><span class="mute">Balance</span><br><b>${inr(l.amount-pd)}</b></div></div><div class="prog"><i style="width:${Math.min(100,pd/l.amount*100)}%"></i></div><div class="mute" style="margin-top:8px">Disbursed ${l.disbursal}${bdl(l)?' <b style="color:var(--red)">('+esc(bdl(l))+')</b>':''} \u00b7 Due ${due(l)} (${dl>=0?dl+' days left':-dl+' days overdue'})</div>${spec()?'':`<button class="btn alt" style="margin-top:12px" onclick="H.qr('${l.id}')">Customer QR code</button>`}</div>`;
-    const rows=lp(l).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.time<b.time?1:-1)).map(p=>`<tr><td>${p.date}${bdLabel(p)?`<div class="mute" style="color:var(--red)">${esc(bdLabel(p))}</div>`:''}</td><td>${p.time}</td><td>${p.mode}</td><td>${esc(nm(p.emp))}</td><td><b>${inr(p.amount)}</b>${p._p?' <span class="pill sync">Pending</span>':''}</td>${own()?`<td><button class="btn sm" style="color:var(--red)" onclick="H.delPay('${p.id}')">Delete</button></td>`:''}</tr>`).join('');
-    return o+`<h2>Payment history</h2><div class="card tbl"><table><tr><th>Date</th><th>Time</th><th>Mode</th><th>By</th><th>Amount</th>${own()?'<th></th>':''}</tr>${rows}</table></div>`;
+    const rows=lp(l).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.time<b.time?1:-1)).map(p=>`<tr><td>${p.date}${bdLabel(p)?`<div class="mute" style="color:var(--red)">${esc(bdLabel(p))}</div>`:''}</td><td>${p.time}</td><td>${p.mode}</td><td>${esc(nm(p.emp))}</td><td><b>${inr(p.amount)}</b>${p._p?' <span class="pill sync">Pending</span>':''}</td>${own()&&delOn('payDelete')?`<td><button class="btn sm" style="color:var(--red)" onclick="H.delPay('${p.id}')">Delete</button></td>`:''}</tr>`).join('');
+    return o+`<h2>Payment history</h2><div class="card tbl"><table><tr><th>Date</th><th>Time</th><th>Mode</th><th>By</th><th>Amount</th>${own()&&delOn('payDelete')?'<th></th>':''}</tr>${rows}</table></div>`;
   }
   const nb=D.customers.filter(c=>bOf(c)>0).length;
   const items=D.customers.filter(c=>UI.cf!=='behind'||bOf(c)>0).sort(UI.cs==='behind'?(a,b)=>bOf(b)-bOf(a)||(a.name<b.name?-1:1):(a,b)=>a.name<b.name?-1:1).map(c=>{
