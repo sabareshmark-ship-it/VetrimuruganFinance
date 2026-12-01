@@ -173,9 +173,10 @@ function mrItems(){const o=[];
   DEL.customers.forEach(c=>o.push({col:'customers',t:'Customer',id:c.id,d:c,a:c.name,b:c.phone+' \u00b7 '+c.address}));
   DEL.loans.forEach(l=>o.push({col:'loans',t:'Loan',id:l.id,qk:l.qk,d:l,a:LID(l)+' \u00b7 '+inr(l.amount),b:cust(l.cid).name}));
   DEL.payments.forEach(p=>o.push({col:'payments',t:'Payment',id:p.id,d:p,a:inr(p.amount)+' \u00b7 '+p.date,b:'Loan '+lidOf(p.lid)+' \u00b7 '+cust(p.cid).name}));
+  DEL.handovers.forEach(h=>o.push({col:'handovers',t:'Handover',id:h.id,d:h,a:inr(h.amount)+' \u00b7 '+h.date,b:'Received from '+nm(h.emp)}));
   DP.forEach(x=>o.push({col:'proofs',t:'Proof',id:x.id,d:x,a:(x.type||'')+' document',b:cust(x.cid).name}));
   return o.sort((a,b)=>(b.d.deletedAt||0)-(a.d.deletedAt||0))}
-function mrDelBody(A){const T=['all','Customer','Loan','Payment','Proof'],v=A.filter(i=>MR.f==='all'||i.t===MR.f);
+function mrDelBody(A){const T=['all','Customer','Loan','Payment','Handover','Proof'],v=A.filter(i=>MR.f==='all'||i.t===MR.f);
   const chips=T.map(t=>`<span class="${MR.f===t?'on':''}" onclick="H.mrF('${t}')">${t==='all'?'All':t+'s'} ${t==='all'?A.length:A.filter(i=>i.t===t).length}</span>`).join('');
   const rows=v.map(i=>`<label class="mri"><input type="checkbox" data-k="${i.col}:${i.id}" ${MR.sel.has(i.col+':'+i.id)?'checked':''} onchange="H.mrT(this.dataset.k)"><div><div class="mra"><span class="tg">${i.t}</span>${esc(i.a)}</div><div class="mrb">${esc(i.b)}</div><div class="mrb">Deleted ${i.d.deletedAt?new Date(i.d.deletedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''} by ${esc(disp(i.d.deletedByName||'?'))}${i.d.reason?' \u00b7 '+esc(i.d.reason):''}</div></div></label>`).join('');
   return `<div class="mute" style="margin-bottom:8px">Tick entries and delete them for good. A backup file downloads first.</div><div class="mrc">${chips}</div>`+(v.length?`<div class="card" style="padding:0 14px">${rows}</div>`:'<div class="card mute" style="text-align:center;padding:28px">No deleted entries.</div>')}
@@ -531,6 +532,16 @@ const H=window.H={
     if(reason===null)return;
     updateDoc(doc(db,'payments',id),{deleted:true,deletedAt:Date.now(),deletedBy:ME.uid,deletedByName:ME.name,reason:reason.trim(),prevLemp:p.lemp,lemp:'_deleted'}).then(()=>flash('Payment moved to Deleted')).catch(()=>flash('Could not delete'));
   },
+  delHv(id){
+    if(!own())return;const h=D.handovers.find(x=>x.id===id);if(!h)return;
+    const reason=prompt('Delete this received entry of '+inr(h.amount)+' from '+nm(h.emp)+' ('+h.date+')?\nThe pending amount for the employee will go up by '+inr(h.amount)+'.\nIt moves to the Deleted tab and can be restored.\n\nType a reason (optional), then tap OK:');
+    if(reason===null)return;
+    updateDoc(doc(db,'handovers',id),{deleted:true,deletedAt:Date.now(),deletedBy:ME.uid,deletedByName:ME.name,reason:reason.trim()}).then(()=>flash('Entry moved to Deleted')).catch(()=>flash('Could not delete'));
+  },
+  restoreHv(id){
+    if(!own())return;const h=DEL.handovers.find(x=>x.id===id);if(!h)return;
+    updateDoc(doc(db,'handovers',id),{deleted:false,restoredAt:Date.now()}).then(()=>flash('Entry restored')).catch(()=>flash('Could not restore'));
+  },
   async delCust(){
     if(!own())return;
     const id=UI.cust,c=cust(id);
@@ -751,7 +762,7 @@ function cashTab(){
   const hd=UI.hd&&UI.hd<=TODAY?UI.hd:TODAY;
   const src=hvs().filter(h=>h.date===hd&&(!UI.hf||UI.hf==='all'||h.emp===UI.hf)).sort((a,b)=>(b.ts||0)-(a.ts||0));
   const day=d=>d===TODAY?'Today':d===addDays(TODAY,-1)?'Yesterday':fmtD(d);
-  const rows=src.map((h,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div>${me?'':`<b>${esc(nm(h.emp))}</b>`}<div class="mute">${h.time||''} \u00b7 ${esc(h.mode)}${h.note?' \u00b7 '+esc(h.note):''}</div></div><b>${inr(h.amount)}</b></div>`).join('');
+  const rows=src.map((h,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div>${me?'':`<b>${esc(nm(h.emp))}</b>`}<div class="mute">${h.time||''} \u00b7 ${esc(h.mode)}${h.note?' \u00b7 '+esc(h.note):''}</div></div><div style="display:flex;align-items:center;gap:10px"><b>${inr(h.amount)}</b>${own()?`<button class="btn sm alt" style="width:auto;margin:0;color:var(--red)" onclick="H.delHv('${h.id}')">Delete</button>`:''}</div></div>`).join('');
   const flt=!me&&E.length>1?`<select aria-label="Employee" style="width:auto;height:40px" onchange="H.set('hf',this.value)"><option value="all">All employees</option>${E.map(u=>`<option value="${u.id}"${UI.hf===u.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select>`:'';
   return `<h2 style="margin-top:0">Handover</h2><div class="hero" style="margin-top:8px"><span>${me?'Pending to give management':'Pending with employees'}</span><b>${inr(tp)}</b><span>${me?'Collected minus what you have given':E.length+(E.length===1?' employee':' employees')}</span></div><div style="margin-top:12px">${cards||'<div class="card mute">No employees yet.</div>'}</div><div class="row" style="margin-top:20px"><h2 style="margin:0">${me?'Given to management':'Received entries'}</h2>${flt}</div><div class="row" style="margin-top:8px"><button class="back" onclick="H.hdy(-1)">\u2039 Prev</button><input type="date" value="${hd}" max="${TODAY}" aria-label="Date" style="width:auto;height:44px" onchange="H.set('hd',this.value||'${TODAY}')"><button class="back" style="${hd>=TODAY?'opacity:.4':''}" onclick="H.hdy(1)">Next \u203a</button></div><div class="row" style="margin:14px 2px 6px"><b>${day(hd)}</b><b>${inr(sum(src))}</b></div>${src.length?`<div class="card" style="padding:0 14px">${rows}</div>`:'<div class="card mute">No entries on this date.</div>'}`}
 function deletedTab(){
@@ -762,8 +773,9 @@ function deletedTab(){
     const ls=DEL.loans.filter(l=>l.cid===c.id),ps=DEL.payments.filter(p=>p.cid===c.id&&p.via==='customer');
     return `<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="pill Closed">Customer</span></div><div class="mute">${ls.length} loan(s) \u00b7 ${ps.length} payment(s), ${inr(sum(ps))} collected</div>${meta(c)}${rb('restoreCust',c.id,'Restore customer')}</div>`}).join('');
   const pays=DEL.payments.filter(p=>!p.via).sort((a,b)=>b.deletedAt-a.deletedAt).map(p=>`<div class="card"><div class="row"><b>${inr(p.amount)} \u00b7 ${esc(cust(p.cid).name)}</b><span class="pill Closed">Payment</span></div><div class="mute">${p.date} ${p.time} \u00b7 ${p.mode} \u00b7 by ${esc(nm(p.emp))}</div>${meta(p)}${rb('restorePay',p.id,'Restore payment')}</div>`).join('');
+  const hvl=DEL.handovers.slice().sort((a,b)=>b.deletedAt-a.deletedAt).map(h=>`<div class="card"><div class="row"><b>${inr(h.amount)} \u00b7 ${esc(nm(h.emp))}</b><span class="pill Closed">Received</span></div><div class="mute">${h.date} ${esc(h.time||'')} \u00b7 ${esc(h.mode)}${h.note?' \u00b7 '+esc(h.note):''}</div>${meta(h)}${rb('restoreHv',h.id,'Restore entry')}</div>`).join('');
   const prs=DP.filter(p=>!p.via).sort((a,b)=>b.deletedAt-a.deletedAt).map(p=>`<div class="card"><div class="row"><b>${esc(p.type)} \u00b7 ${esc(cust(p.cid).name)}</b><span class="pill Closed">Document</span></div><img src="${esc(p.data)}" alt="${esc(p.type)}" style="width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin-top:8px">${meta(p)}${rb('restoreProof',p.id,'Restore document')}</div>`).join('');
-    return '<h2 style="margin-top:0">Deleted entries</h2><div class="mute">Deleted items are kept here with who deleted them and when. Employees cannot delete anything.</div>'+((cs+pays+prs)||'<div class="card mute" style="margin-top:12px">Nothing has been deleted.</div>');
+    return '<h2 style="margin-top:0">Deleted entries</h2><div class="mute">Deleted items are kept here with who deleted them and when. Employees cannot delete anything.</div>'+((cs+pays+hvl+prs)||'<div class="card mute" style="margin-top:12px">Nothing has been deleted.</div>');
 }
 function subProofs(id){
   if(PU){PU();PU=null}D.proofs=[];
