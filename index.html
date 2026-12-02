@@ -81,21 +81,29 @@ textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:
 .lg span{display:block;margin:5px 0;font-size:14px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
 #pr{display:none}
 @media print{
-@page{size:A4;margin:12mm}
+@page{size:A4;margin:12mm 12mm 16mm}
+@page{@bottom-right{content:"Page " counter(page) " of " counter(pages);font:9px system-ui,Arial;color:#666}}
 html,body{background:#fff!important;color:#000!important;padding:0!important;margin:0!important}
 .wrap,nav,.toast,.ov{display:none!important}
 #pr{display:block;font:12px/1.4 system-ui,'Noto Sans Tamil','Latha',Arial,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #pr .pban{display:block;max-height:38mm;width:auto;max-width:100%;margin:0 auto 5mm}
-#pr .pt1{font-size:18px;margin:0 0 2px}
-#pr .psub{color:#444;margin-bottom:6px}
-#pr .ph2{font-size:14px;margin:14px 0 6px}
-#pr table.pt{width:100%;border-collapse:collapse;margin-bottom:6px}
-#pr .pt th,#pr .pt td{border:1px solid #888;padding:5px 7px;text-align:left;vertical-align:top}
-#pr .pt th{background:#dfe6f5;font-weight:700}
-#pr .pt .r{text-align:right}#pr .pt .c{text-align:center}
+#pr .pt1{font-size:20px;margin:0 0 2px;color:#12327f;border-bottom:2px solid #12327f;padding-bottom:4px}
+#pr .psub{color:#444;margin:4px 0 8px;font-size:12px}
+#pr .ph2{font-size:14px;margin:16px 0 6px;padding-left:8px;border-left:4px solid #12327f;color:#12327f;break-after:avoid;page-break-after:avoid}
+#pr table.pt{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:11px}
+#pr .pt th,#pr .pt td{border:1px solid #c3cbe0;padding:5px 7px;text-align:left;vertical-align:top}
+#pr .pt th{background:#12327f;color:#fff;font-weight:700}
+#pr .pt tbody tr:nth-child(even) td{background:#f3f6fc}
+#pr .pt .r{text-align:right;white-space:nowrap}#pr .pt .c{text-align:center}
 #pr .pt thead{display:table-header-group}#pr .pt tr{page-break-inside:avoid}
-#pr .pt tfoot td{font-weight:700;background:#eee}
-#pr .pft{margin-top:10px;font-size:10px;color:#555}
+#pr .pt tfoot td{font-weight:700;background:#dfe6f5;border-top:2px solid #12327f}
+#pr table.kp{width:100%;border-collapse:separate;border-spacing:6px;margin:0 -6px 4px}
+#pr .kp td{width:25%;border:1px solid #c3cbe0;border-radius:6px;padding:7px 10px;background:#f3f6fc}
+#pr .kp span{display:block;font-size:9px;color:#555;text-transform:uppercase;letter-spacing:.4px}
+#pr .kp b{display:block;font-size:15px;color:#12327f;margin-top:2px}
+#pr .chart{border:1px solid #c3cbe0;border-radius:6px;padding:6px 8px;margin:0 0 8px;break-inside:avoid;page-break-inside:avoid}
+#pr .chart .ct{font-weight:700;font-size:12px;margin-bottom:2px}
+#pr .pft{margin-top:12px;font-size:10px;color:#555;border-top:1px solid #c3cbe0;padding-top:4px}
 }
 .chk{display:flex;align-items:center;gap:10px;margin:16px 0 0;font-weight:600;color:var(--ink);font-size:15px}
 .chk input{width:22px;height:22px;flex:none}
@@ -206,7 +214,7 @@ function missHtml(){const d=MS.d,v=missRows(d).filter(r=>r.miss>=MS.min),G={};v.
   <div class="row" style="margin-top:10px"><button class="back" onclick="H.missD(-1)">\u2039 Prev</button><input type="date" value="${d}" max="${TODAY}" aria-label="Date" style="width:auto;height:44px" onchange="H.missSet(this.value)"><button class="back" onclick="H.missD(1)">Next \u203a</button></div>
   <div class="hero" style="margin-top:12px"><span>Behind on instalments \u00b7 ${missFd(d)}</span><b>${v.length} customer${v.length===1?'':'s'}</b><span>${inr(tot)} missed</span></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0">${chips}</div>${groups||'<div class="card mute" style="margin-top:12px">No one is behind on this date.</div>'}
-  ${own()&&v.length?`<button class="btn" style="margin-top:16px" onclick="H.missPdf()">Download (PDF)</button><button class="btn alt" style="margin-top:10px" onclick="H.missCsv()">Download (CSV)</button>`:''}</div></div>`}
+  ${own()&&v.length?`<button class="btn" style="margin-top:16px" onclick="H.missPdf()">Download (PDF)</button>`:''}</div></div>`}
 const rcUrl=l=>(window.RECEIPT_BASE||new URL('receipt.html',location.href).href)+'?k='+l.qk;
 const inr=n=>'\u20b9'+Math.round(n).toLocaleString('en-IN');
 const iso=d=>{const m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(x<10?'0':'')+x};
@@ -335,10 +343,7 @@ const H=window.H={
   missMin(n){MS.min=n;H.missDraw()},
   missPdf(){const v=missRows(MS.d).filter(r=>r.miss>=MS.min).sort((a,b)=>nm(a.emp)<nm(b.emp)?-1:nm(a.emp)>nm(b.emp)?1:b.miss-a.miss);
     const rows=v.map((r,i)=>[String(i+1),esc(r.c.name),LID(r.l),String(r.miss),inr(r.amt),r.last||'never',esc(nm(r.emp))]);
-    printDoc('Missed Days Report',missFd(MS.d),`<h2 class="ph2">Customers behind on instalments</h2>`+ptbl(['#','Customer','Loan ID','Days missed','Amount missed','Last paid','Collector'],rows,['c','l','l','r','r','l','l'],['','','','Total',inr(v.reduce((s,r)=>s+r.amt,0)),'','']),'Missed-days-'+MS.d)},
-  missCsv(){const rows=[['Date','Customer','Phone','Loan ID','Days missed','Amount missed','Last paid','Collector']].concat(missRows(MS.d).filter(r=>r.miss>=MS.min).map(r=>[MS.d,r.c.name,r.c.phone||'',LID(r.l),r.miss,r.amt,r.last||'never',nm(r.emp)]));
-    const t=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'}));a.download='missed-days-'+MS.d+'.csv';a.click()},
+    printDoc('Missed Days Report',missFd(MS.d),`<h2 class="ph2">Key figures</h2>`+kpiTbl([['Customers behind',String(v.length)],['Total amount missed',inr(v.reduce((s,r)=>s+r.amt,0))],['Total days missed',String(v.reduce((s,r)=>s+r.miss,0))],['Report date',fmtD(MS.d)]])+`<h2 class="ph2">Customers behind on instalments</h2>`+ptbl(['#','Customer','Loan ID','Days missed','Amount missed','Last paid','Collector'],rows,['c','l','l','r','r','l','l'],['','','','Total',inr(v.reduce((s,r)=>s+r.amt,0)),'','']),'Missed-days-'+MS.d)},
 
   maint(){UI.pfx=false;render();if(!own())return;MR.tab='del';MR.f='all';MR.sel.clear();MR.cf=false;MR.ed=null;MR.dl=false;H.mrDraw()},
   mrDraw(){const A=mrItems(),del=MR.tab==='del',n=MR.sel.size;
@@ -585,12 +590,6 @@ const H=window.H={
     updateDoc(doc(db,'proofs',id),{deleted:false,emp:p.prevEmp,restoredAt:Date.now()}).then(()=>flash('Document restored')).catch(()=>flash('Could not restore'));
   },
   perm(id,on){updateDoc(doc(db,'users',id),{canAdd:!on}).then(()=>flash(on?'Add-customer access removed':'Add-customer access given')).catch(()=>flash('Could not update'))},
-  csv(f,t2){
-    const inR=p=>!f||(p.date>=f&&p.date<=t2);
-    const rows=[['Date','Time','Loan ID','Customer','Amount','Mode','Collected by','Entry note']].concat(D.payments.filter(inR).sort((a,b)=>a.date<b.date?-1:1).map(p=>[p.date,p.time,lidOf(p.lid),cust(p.cid).name,p.amount,p.mode,nm(p.emp),bdLabel(p)]));
-    const t=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'}));a.download='payments-'+(f?(f===t2?f:f+'-to-'+t2):TODAY)+'.csv';a.click();
-  }
 };
 
 /* ---------- views ---------- */
@@ -616,6 +615,44 @@ function donut(parts){
   const seg=parts.filter(p=>p.v>0).map(p=>{const len=C*p.v/tot,el=`<circle class="${p.cls}" cx="60" cy="60" r="40" fill="none" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"/>`;off+=len;return el}).join('');
   return `<svg viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Loan status split">${seg||'<circle cx="60" cy="60" r="40" fill="none" stroke="var(--line)" stroke-width="18"/>'}</svg>`;
 }
+const CC=['#1f4fbf','#2e9e5b','#e08a00'];
+function niceMax(v){if(!(v>0))return 1;const e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e}
+function sInr(n){const a=Math.abs(n),g=(x,u)=>(n<0?'-':'')+(x).toFixed(1).replace(/\.0$/,'')+u;return a>=1e7?g(a/1e7,'Cr'):a>=1e5?g(a/1e5,'L'):a>=1e3?g(a/1e3,'k'):String(Math.round(n))}
+function chartSVG(type,labels,series,o){
+  o=o||{};const W=640,H=o.h||240,pl=46,pr=12,pt=series.length>1?30:16,pb=30,n=labels.length,iw=W-pl-pr,ih=H-pt-pb;
+  const all=[].concat(...series.map(x=>x.vals)),hi=niceMax(Math.max(0,...all)),mn=Math.min(0,...all),lo=mn<0?-niceMax(-mn):0,rg=hi-lo||1;
+  const y=v=>pt+ih*(1-(v-lo)/rg),cx=i=>pl+iw*(i+.5)/n,ns=series.length,every=o.every||(n>16?Math.ceil(n/8):1);
+  let g='';
+  for(let i=0;i<=4;i++){const v=lo+rg*i/4,yy=y(v);g+=`<line x1="${pl}" y1="${yy.toFixed(1)}" x2="${W-pr}" y2="${yy.toFixed(1)}" stroke="currentColor" stroke-opacity="${i?'.13':'.35'}"/><text x="${pl-6}" y="${(yy+3).toFixed(1)}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".75">${sInr(v)}</text>`}
+  labels.forEach((t,i)=>{if(i%every===0)g+=`<text x="${cx(i).toFixed(1)}" y="${H-pb+15}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".75">${esc(String(t))}</text>`});
+  const lab=(xx,yy,v)=>`<text x="${xx.toFixed(1)}" y="${(yy-5).toFixed(1)}" text-anchor="middle" font-size="9" fill="currentColor" fill-opacity=".85">${sInr(v)}</text>`;
+  if(type==='bar'){
+    const gw=iw/n,bw=Math.min(30,gw*.72/ns);
+    series.forEach((x,j)=>x.vals.forEach((v,i)=>{const xx=cx(i)-bw*ns/2+j*bw,y0=y(0),yy=y(v);g+=`<rect x="${xx.toFixed(1)}" y="${Math.min(yy,y0).toFixed(1)}" width="${(bw-1).toFixed(1)}" height="${Math.max(0,Math.abs(yy-y0)).toFixed(1)}" rx="2" fill="${x.color}"/>`;if(n*ns<=14&&v)g+=lab(xx+bw/2,Math.min(yy,y0),v)}));
+  }else{
+    series.forEach(x=>{const pts=x.vals.map((v,i)=>cx(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
+      g+=`<polyline points="${pts}" fill="none" stroke="${x.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if(n<=16)x.vals.forEach((v,i)=>{g+=`<circle cx="${cx(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="${x.color}"/>`});
+      if(ns===1&&n<=8)x.vals.forEach((v,i)=>{g+=lab(cx(i),y(v),v)})});
+  }
+  if(ns>1)series.forEach((x,j)=>{g+=`<rect x="${pl+j*150}" y="8" width="10" height="10" rx="2" fill="${x.color}"/><text x="${pl+j*150+15}" y="17" font-size="10" fill="currentColor">${esc(x.name)}</text>`});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:100%;font-family:inherit" role="img" aria-label="${esc(o.title||'Chart')}">${g}</svg>`}
+const chartBox=(t,svg)=>`<div class="chart"><div class="ct">${esc(t)}</div>${svg}</div>`;
+function kpiTbl(items,per){per=per||4;let r='';for(let i=0;i<items.length;i+=per){const row=items.slice(i,i+per);while(row.length<per)row.push(['','']);r+='<tr>'+row.map(c=>`<td>${c[0]?`<span>${c[0]}</span><b>${c[1]}</b>`:''}</td>`).join('')+'</tr>'}return `<table class="kp">${r}</table>`}
+function trendData(wk){
+  const dm={};D.payments.forEach(p=>{dm[p.date]=(dm[p.date]||0)+p.amount});const vals=[],labs=[];
+  if(!wk){for(let i=29;i>=0;i--){const d=addDays(TODAY,-i);vals.push(dm[d]||0);labs.push(String(+d.slice(8)))}}
+  else{const w0=weekStart(TODAY);for(let k=11;k>=0;k--){const ws=addDays(w0,-7*k);let t=0;for(let i=0;i<7;i++)t+=dm[addDays(ws,i)]||0;vals.push(t);labs.push((+ws.slice(8))+'/'+(+ws.slice(5,7)))}}
+  return {vals,labs}}
+function marketData(n){
+  const y0=+TODAY.slice(0,4),m0=+TODAY.slice(5,7),keys=[];
+  for(let k=n-1;k>=0;k--){let m=m0-k,y=y0;while(m<1){m+=12;y--}keys.push(y+'-'+(m<10?'0':'')+m)}
+  const labs=keys.map(k=>new Date(k+'-01T12:00:00').toLocaleString('en-IN',{month:'short'})+' '+k.slice(2,4));
+  const lent=keys.map(k=>D.loans.filter(l=>(l.disbursal||'').slice(0,7)===k).reduce((s,l)=>s+(l.given||0),0));
+  const coll=keys.map(k=>D.payments.filter(p=>p.date.slice(0,7)===k).reduce((s,p)=>s+p.amount,0));
+  const cTc=keys.map(k=>D.loans.filter(l=>(l.disbursal||'')<=k+'-31').reduce((s,l)=>s+(l.amount||0),0));
+  const cCol=keys.map(k=>D.payments.filter(p=>p.date<=k+'-31').reduce((s,p)=>s+p.amount,0));
+  return {keys,labs,lent,coll,cCol,bal:cTc.map((v,i)=>v-cCol[i])}}
 function repIns(){
   const dm={};D.payments.forEach(p=>{dm[p.date]=(dm[p.date]||0)+p.amount});
   const wk=UI.ir==='w',vals=[],labs=[];let ttl;
@@ -630,13 +667,22 @@ function repIns(){
   const hb=rows=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.map(r=>`<div class="hb"><span>${esc(r[0])}</span><div class="tr"><i style="width:${(r[1]/mx*100).toFixed(0)}%"></i></div><b>${inr(r[1])}</b></div>`).join('')||'<div class="mute">No data yet</div>'};
   const colRows=ids.map(id=>[nm(id),sum(ps30.filter(p=>p.emp===id))]).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]);
   const modeRows=MODES.map(m=>[m,sum(ps30.filter(p=>p.mode===m))]);
+  const mm=UI.im==='12'?12:6,MK=marketData(mm),lentT=D.loans.reduce((s,l)=>s+(l.given||0),0);
+  const tm=(k,t)=>`<button class="${String(mm)===k?'on':''}" onclick="H.set('im','${k}')">${t}</button>`;
   const tg=(k,t)=>`<button class="${(wk?'w':'d')===k?'on':''}" onclick="H.set('ir','${k}')">${t}</button>`;
   return `<div class="stats"><div class="stat"><b>${inr(l30)}</b><span class="mute">Collected, last 30 days</span></div><div class="stat"><b>${inr(l30/30)}</b><span class="mute">Average per day</span></div><div class="stat"><b>${act+od.length}</b><span class="mute">Open loans</span></div><div class="stat red"><b>${inr(odAmt)}</b><span class="mute">Overdue amount (${od.length})</span></div></div>
   <h2>${ttl}</h2><div class="seg">${tg('d','30 days')}${tg('w','12 weeks')}</div><div class="card">${barSVG(vals,labs,wk?2:5,ttl)}</div>
+  <h2>${ttl} (line)</h2><div class="card">${chartSVG('line',labs.map(String),[{name:'Collected',vals,color:CC[0]}],{title:ttl+' line chart'})}</div>
   <h2>Collected so far</h2><div class="card"><div class="row"><b>${rate}% collected</b><span class="mute">${inr(col)} of ${inr(tc)}</span></div><div class="prog"><i style="width:${rate}%"></i></div><div class="mute" style="margin-top:8px">Pending on open loans: ${inr(pend)}</div></div>
   <h2>Loan status</h2><div class="card row" style="justify-content:flex-start;gap:20px">${donut([{v:act,cls:'ds1'},{v:od.length,cls:'ds2'},{v:clo,cls:'ds3'}])}<div class="lg"><span><i class="dot" style="background:var(--green)"></i>Active: ${act}</span><span><i class="dot" style="background:var(--red)"></i>Overdue: ${od.length}</span><span><i class="dot" style="background:var(--mute)"></i>Closed: ${clo}</span></div></div>
   <h2>By collector (last 30 days)</h2><div class="card">${hb(colRows)}</div>
-  <h2>By payment mode (last 30 days)</h2><div class="card">${hb(modeRows)}</div>`;
+  <h2>By payment mode (last 30 days)</h2><div class="card">${hb(modeRows)}</div>
+  <h2>Overall market</h2>
+  <div class="stats"><div class="stat"><b>${inr(lentT)}</b><span class="mute">Cash lent out</span></div><div class="stat"><b>${inr(tc)}</b><span class="mute">Total to collect</span></div><div class="stat"><b>${inr(col)}</b><span class="mute">Collected so far</span></div><div class="stat red"><b>${inr(Math.max(0,tc-col))}</b><span class="mute">Balance in market</span></div></div>
+  <div class="seg" style="margin-top:12px">${tm('6','6 months')}${tm('12','12 months')}</div>
+  <h2>Lent out vs collected (bar)</h2><div class="card">${chartSVG('bar',MK.labs,[{name:'Lent out',vals:MK.lent,color:CC[2]},{name:'Collected',vals:MK.coll,color:CC[1]}],{title:'Lent out versus collected by month'})}</div>
+  <h2>Balance in market (line)</h2><div class="card">${chartSVG('line',MK.labs,[{name:'Balance in market',vals:MK.bal,color:CC[0]},{name:'Collected (total)',vals:MK.cCol,color:CC[1]}],{title:'Balance in market and total collected at month end'})}</div>
+  <div class="mute" style="margin:6px 2px">Balance in market = total to collect on loans given so far, minus everything collected, at each month end.</div>`;
 }
 function ptbl(h,rows,al,foot){
   const a=i=>al&&al[i]==='r'?' class="r"':al&&al[i]==='c'?' class="c"':'';
@@ -662,27 +708,49 @@ function printDoc(title,sub,body,fname){
 function pdfDay(){
   const d=UI.rd||TODAY,ps=D.payments.filter(p=>p.date===d).sort((a,b)=>a.time<b.time?-1:1);
   const nl=D.loans.filter(l=>l.disbursal===d),cl=D.loans.filter(l=>status(l)==='Closed'&&lastPay(l)===d);
-  const kv=ptbl(['Item','Value'],[['Total collected',inr(sum(ps))],['Number of entries',String(ps.length)],['New loans',nl.length+' ('+inr(nl.reduce((s,l)=>s+l.given,0))+' given)'],['Loans closed',String(cl.length)]],['l','r']);
+  const kv=kpiTbl([['Total collected',inr(sum(ps))],['Entries',String(ps.length)],['Average entry',inr(ps.length?sum(ps)/ps.length:0)],['New loans',String(nl.length)],['Cash given',inr(nl.reduce((s,l)=>s+(l.given||0),0))],['Loans closed',String(cl.length)]],3);
   const rows=ps.map((p,i)=>[String(i+1),p.time,lidOf(p.lid),esc(cust(p.cid).name),p.mode,esc(nm(p.emp)),inr(p.amount)]);
-  const body=`<h2 class="ph2">Summary</h2>${kv}<h2 class="ph2">Collections</h2>${ptbl(['#','Time','Loan ID','Customer','Mode','Collected by','Amount'],rows,['c','l','l','l','l','l','r'],['','','','','','Total',inr(sum(ps))])}`+splitP(ps);
+  const body=`<h2 class="ph2">Key figures</h2>${kv}<h2 class="ph2">Collections</h2>${ptbl(['#','Time','Loan ID','Customer','Mode','Collected by','Amount'],rows,['c','l','l','l','l','l','r'],['','','','','','Total',inr(sum(ps))])}`+splitP(ps);
   printDoc('Daily Collection Report',fmtD(d),body,'Daily-report-'+d);
 }
 function pdfWeek(){
   const ws=weekStart(UI.rw||TODAY),we=addDays(ws,6),ps=D.payments.filter(p=>p.date>=ws&&p.date<=we);
   const nl=D.loans.filter(l=>l.disbursal>=ws&&l.disbursal<=we),cl=D.loans.filter(l=>{const x=lastPay(l);return status(l)==='Closed'&&x>=ws&&x<=we});
-  const days=[0,1,2,3,4,5,6].map(i=>{const d=addDays(ws,i),a=ps.filter(p=>p.date===d);return [fmtD(d),String(a.length),inr(sum(a))]});
-  const kv=ptbl(['Item','Value'],[['Total collected',inr(sum(ps))],['Number of entries',String(ps.length)],['New loans',nl.length+' ('+inr(nl.reduce((s,l)=>s+l.given,0))+' given)'],['Loans closed',String(cl.length)]],['l','r']);
+  const dv=[0,1,2,3,4,5,6].map(i=>{const d=addDays(ws,i),a=ps.filter(p=>p.date===d);return {d,n:a.length,t:sum(a)}});
+  const best=dv.reduce((m,x)=>x.t>m.t?x:m,dv[0]);
+  const wl=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric'});
+  const kv=kpiTbl([['Total collected',inr(sum(ps))],['Entries',String(ps.length)],['Daily average',inr(sum(ps)/7)],['Best day',best.t?wl(best.d)+' ('+inr(best.t)+')':'-'],['New loans',String(nl.length)],['Cash given',inr(nl.reduce((s,l)=>s+(l.given||0),0))],['Loans closed',String(cl.length)],['',''] ].filter(x=>x[0]));
+  const days=dv.map(x=>[esc(wl(x.d)),fmtD(x.d),String(x.n),inr(x.t)]);
+  const lb=dv.map(x=>wl(x.d)),vv=dv.map(x=>x.t);
   const rows=ps.slice().sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1).map((p,i)=>[String(i+1),p.date,p.time,lidOf(p.lid),esc(cust(p.cid).name),p.mode,esc(nm(p.emp)),inr(p.amount)]);
-  const body=`<h2 class="ph2">Summary</h2>${kv}<h2 class="ph2">Day by day</h2>${ptbl(['Day','Entries','Amount'],days,['l','r','r'],['Total',String(ps.length),inr(sum(ps))])}`+splitP(ps)+`<h2 class="ph2">All collections</h2>${ptbl(['#','Date','Time','Loan ID','Customer','Mode','Collected by','Amount'],rows,['c','l','l','l','l','l','l','r'],['','','','','','','Total',inr(sum(ps))])}`;
+  const body=`<h2 class="ph2">Key figures</h2>${kv}<h2 class="ph2">Day by day</h2>${ptbl(['Day','Date','Entries','Amount'],days,['l','l','r','r'],['Total','',String(ps.length),inr(sum(ps))])}`
+   +chartBox('Daily collections (bar)',chartSVG('bar',lb,[{name:'Collected',vals:vv,color:CC[0]}],{h:210,title:'Daily collections'}))
+   +chartBox('Daily collections (line)',chartSVG('line',lb,[{name:'Collected',vals:vv,color:CC[1]}],{h:210,title:'Daily collections trend'}))
+   +splitP(ps)+`<h2 class="ph2">All collections</h2>${ptbl(['#','Date','Time','Loan ID','Customer','Mode','Collected by','Amount'],rows,['c','l','l','l','l','l','l','r'],['','','','','','','Total',inr(sum(ps))])}`;
   printDoc('Weekly Collection Report',fmtD(ws)+' to '+fmtD(we),body,'Weekly-report-'+ws);
 }
 function pdfSum(){
-  const ls=D.loans,lent=ls.reduce((s,l)=>s+l.given,0),tc=ls.reduce((s,l)=>s+l.amount,0),col=sum(D.payments);
+  const ls=D.loans,lent=ls.reduce((s,l)=>s+(l.given||0),0),tc=ls.reduce((s,l)=>s+l.amount,0),col=sum(D.payments);
   const open=ls.filter(l=>status(l)!=='Closed'),od=ls.filter(l=>status(l)==='Overdue').sort((a,b)=>due(a)<due(b)?-1:1);
-  const pend=open.reduce((s,l)=>s+l.amount-paid(l),0),odT=od.reduce((s,l)=>s+l.amount-paid(l),0);
-  const kv=ptbl(['Item','Value'],[['Cash lent out',inr(lent)],['Total to collect',inr(tc)],['Interest earned',inr(tc-lent)],['Collected so far',inr(col)],['Pending on open loans',inr(pend)],['Open loans',String(open.length)],['Overdue loans',String(od.length)]],['l','r']);
-  const orows=od.map(l=>[LID(l),esc(cust(l.cid).name),esc(cust(l.cid).phone||''),due(l),diff(TODAY,due(l))+' days',esc(nm(l.emp)),inr(l.amount-paid(l))]);
-  const body=`<h2 class="ph2">Key figures</h2>${kv}<h2 class="ph2">Overdue loans</h2>${ptbl(['Loan ID','Customer','Phone','Due date','Overdue by','Collector','Balance'],orows,['l','l','l','l','r','l','r'],orows.length?['','','','','','Total',inr(odT)]:null)}`+splitP(D.payments,' (all time)');
+  const odT=od.reduce((s,l)=>s+l.amount-paid(l),0),rate=tc?Math.round(col/tc*100):0;
+  const kv=kpiTbl([['Cash lent out',inr(lent)],['Total to collect',inr(tc)],['Interest earned',inr(tc-lent)],['Collected so far',inr(col)],['Balance in market',inr(Math.max(0,tc-col))],['Collection rate',rate+'%'],['Open loans',String(open.length)],['Overdue loans',String(od.length)]]);
+  const T30=trendData(false),T12=trendData(true),MK=marketData(6);
+  const wrows=T12.vals.slice(-8).map((v,i)=>[T12.labs[T12.labs.length-8+i],inr(v)]);
+  const mrows=MK.keys.map((k,i)=>[MK.labs[i],inr(MK.lent[i]),inr(MK.coll[i]),inr(MK.bal[i])]);
+  const st=['Active','Overdue','Closed'].map(x=>{const a=ls.filter(l=>status(l)===x),t=a.reduce((s,l)=>s+l.amount,0),c=a.reduce((s,l)=>s+paid(l),0);return [x,String(a.length),inr(t),inr(c),inr(Math.max(0,t-c))]});
+  const orows=od.map((l,i)=>[String(i+1),LID(l),esc(cust(l.cid).name),esc(cust(l.cid).phone||''),due(l),diff(TODAY,due(l))+' days',esc(nm(l.emp)),inr(l.amount-paid(l))]);
+  const body=`<h2 class="ph2">Key figures</h2>${kv}`
+   +`<h2 class="ph2">Overall insights</h2>`
+   +chartBox('Daily collections, last 30 days (bar)',chartSVG('bar',T30.labs,[{name:'Collected',vals:T30.vals,color:CC[0]}],{h:210,title:'Daily collections last 30 days'}))
+   +chartBox('Weekly collections, last 12 weeks (line)',chartSVG('line',T12.labs,[{name:'Collected',vals:T12.vals,color:CC[1]}],{h:210,title:'Weekly collections last 12 weeks'}))
+   +`<h2 class="ph2">Weekly collections (last 8 weeks)</h2>${ptbl(['Week starting','Collected'],wrows,['l','r'],['Total (8 weeks)',inr(T12.vals.slice(-8).reduce((a,b)=>a+b,0))])}`
+   +`<h2 class="ph2">Overall market</h2>`
+   +chartBox('Lent out vs collected by month (bar)',chartSVG('bar',MK.labs,[{name:'Lent out',vals:MK.lent,color:CC[2]},{name:'Collected',vals:MK.coll,color:CC[1]}],{h:220,title:'Lent out versus collected by month'}))
+   +chartBox('Balance in market at month end (line)',chartSVG('line',MK.labs,[{name:'Balance in market',vals:MK.bal,color:CC[0]},{name:'Collected (total)',vals:MK.cCol,color:CC[1]}],{h:220,title:'Balance in market at month end'}))
+   +`<h2 class="ph2">Monthly market summary</h2>${ptbl(['Month','Lent out','Collected','Balance in market (month end)'],mrows,['l','r','r','r'],['Total (6 months)',inr(MK.lent.reduce((a,b)=>a+b,0)),inr(MK.coll.reduce((a,b)=>a+b,0)),''])}`
+   +`<h2 class="ph2">Loan status</h2>${ptbl(['Status','Loans','Total to collect','Collected','Balance'],st,['l','r','r','r','r'],['Total',String(ls.length),inr(tc),inr(col),inr(Math.max(0,tc-col))])}`
+   +`<h2 class="ph2">Overdue loans</h2>${ptbl(['#','Loan ID','Customer','Phone','Due date','Overdue by','Collector','Balance'],orows,['c','l','l','l','l','r','l','r'],orows.length?['','','','','','','Total',inr(odT)]:null)}`
+   +splitP(D.payments,' (all time)');
   printDoc('Overall Summary Report','As on '+fmtD(TODAY),body,'Summary-report-'+TODAY);
 }
 function assignCard(E){
@@ -743,7 +811,7 @@ function repDay(){
   <div class="hero" style="margin-top:12px"><span>Daily report: ${fmtD(d)}</span><b>${inr(sum(ps))}</b><span>${ps.length} ${ps.length===1?'entry':'entries'} collected</span></div>
   <div class="stats"><div class="stat"><b>${nl.length}</b><span class="mute">New loans (${inr(nl.reduce((s,l)=>s+l.given,0))} given)</span></div><div class="stat"><b>${cl.length}</b><span class="mute">Loans closed</span></div></div>
   ${splitTables(ps)}<h2>All entries</h2>${tbl(['Time','Loan ID','Customer','Mode','By','Amount'],rows,'No collections on this day')}
-  ${own()?`<button class="btn" onclick="H.pdf('day')">Download this day (PDF)</button><button class="btn alt" style="margin-top:10px" onclick="H.csv('${d}','${d}')">Download this day (CSV)</button>`:''}`;
+  ${own()?`<button class="btn" onclick="H.pdf('day')">Download this day (PDF)</button>`:''}`;
 }
 function repWeek(){
   const ws=weekStart(UI.rw||TODAY),we=addDays(ws,6),ps=D.payments.filter(p=>p.date>=ws&&p.date<=we);
@@ -753,7 +821,7 @@ function repWeek(){
   <div class="hero" style="margin-top:12px"><span>Weekly report: ${fmtD(ws)} to ${fmtD(we)}</span><b>${inr(sum(ps))}</b><span>${ps.length} ${ps.length===1?'entry':'entries'} collected</span></div>
   <div class="stats"><div class="stat"><b>${nl.length}</b><span class="mute">New loans (${inr(nl.reduce((s,l)=>s+l.given,0))} given)</span></div><div class="stat"><b>${cl.length}</b><span class="mute">Loans closed</span></div></div>
   <h2>Day by day</h2>${tbl(['Day','Entries','Amount'],days)}${splitTables(ps)}
-  ${own()?`<button class="btn" onclick="H.pdf('week')">Download this week (PDF)</button><button class="btn alt" style="margin-top:10px" onclick="H.csv('${ws}','${we}')">Download this week (CSV)</button>`:''}`;
+  ${own()?`<button class="btn" onclick="H.pdf('week')">Download this week (PDF)</button>`:''}`;
 }
 function reports(){
   const b=(k,t)=>`<button class="${UI.rep===k?'on':''}" onclick="H.set('rep','${k}')">${t}</button>`;
@@ -914,7 +982,7 @@ function repSummary(){
   <h2>By collector</h2><div class="card tbl"><table><tr><th>Name</th><th>Today</th><th>Today \u20b9</th><th>All time</th></tr>${er}</table></div>
   <h2>By mode</h2><div class="card tbl"><table><tr><th>Mode</th><th>Collected</th></tr>${mr}</table></div>
   <h2>Overdue</h2><div class="card tbl"><table><tr><th>Customer</th><th>Balance</th><th>Overdue by</th></tr>${or||'<tr><td colspan="3" class="mute">None</td></tr>'}</table></div>
-  ${own()?`<button class="btn" onclick="H.pdf('sum')">Download summary report (PDF)</button><button class="btn alt" style="margin-top:10px" onclick="H.csv()">Download all payments (CSV)</button>`:''}`;
+  ${own()?`<button class="btn" onclick="H.pdf('sum')">Download summary report (PDF)</button>`:''}`;
 }
 
 function team(){
