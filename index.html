@@ -16,6 +16,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system
 .wrap{max-width:640px;margin:0 auto;padding:0 14px}
 header{display:flex;justify-content:space-between;align-items:center;padding:18px 0 10px;gap:8px}
 .pfm{position:relative}.pmenu{position:absolute;right:0;top:100%;margin-top:6px;background:var(--card);border:1px solid var(--soft);border-radius:12px;box-shadow:var(--sh);min-width:190px;z-index:8;overflow:hidden}.pmenu button{display:block;width:100%;text-align:left;padding:13px 16px;background:none;border:0;border-bottom:1px solid var(--soft);font:inherit;font-size:15px;color:inherit;cursor:pointer}.pmenu button:last-child{border-bottom:0}
+.mpk{position:absolute;transform:translate(-50%,-50%);min-width:26px;height:26px;border-radius:13px;color:#fff;font:700 12px/26px system-ui;text-align:center;padding:0 7px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer}.mpk.on{outline:3px solid #ffbf00;z-index:2}.mpk.st{position:static;transform:none;flex:none}
 .mr{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 120px}.mrw{max-width:560px;margin:0 auto}
 .mrh{display:flex;justify-content:space-between;align-items:center;gap:8px}.mrh b{font-size:20px}
 .mrt{display:flex;gap:4px;background:var(--card);border:1px solid var(--soft);border-radius:14px;padding:4px;margin:12px 0}.mrt button{flex:1;border:0;background:none;padding:11px 6px;border-radius:10px;font:inherit;font-weight:700;color:inherit;cursor:pointer}.mrt button.on{background:var(--brand);color:#fff}
@@ -245,19 +246,20 @@ function missDetail(){
   if(!r)return W('<div class="card mute" style="margin-top:12px">No missed days for this customer on this date.</div>');
   const l=r.l,c=r.c,inst=dly(l),by={};lp(l).filter(p=>p.date<=d).forEach(p=>by[p.date]=(by[p.date]||0)+p.amount);
   const days=Math.min(100,diff(d,l.disbursal)),rows=[];
-  for(let k=days;k>=Math.max(1,days-29);k--){const dt=addDays(l.disbursal,k),g=r.g.find(x=>x.d===dt),pd=by[dt]||0;
+  for(let k=days;k>=Math.max(1,days-29);k--){const dt=addDays(l.disbursal,k),g=r.gaps.find(x=>x.d===dt),pd=by[dt]||0;
     const st=g?(g.need>=.999?'<b style="color:var(--red)">Missed</b>':'<b style="color:#b36b00">Part paid, short '+inr(g.amt)+'</b>'):(pd>=inst*.999?'<b style="color:var(--green)">Paid</b>':'<span class="mute">Covered</span>');
     rows.push(`<tr><td>${new Date(dt+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</td><td>${inr(inst)}</td><td>${pd?inr(pd):'-'}</td><td>${st}</td></tr>`)}
+  const NP=gapRanges(r.gaps||[]),npList=NP.length?NP.map((x,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div><b>${x.t}</b><div class="mute">${x.part?'Part paid':x.n+(x.n>1?' days':' day')+' missed'}</div></div><b style="color:${x.part?'#b36b00':'var(--red)'}">${x.part?'Short '+inr(x.part):inr(Math.round(x.n*inst))}</b></div>`).join(''):'<div class="mute" style="padding:12px 0">No unpaid days.</div>';
   return W(`<h2 style="margin:14px 0 2px">${esc(c.name)}</h2><div class="mute">${LID(l)} \u00b7 Collector ${esc(nm(l.emp))}${c.phone?` \u00b7 <a href="tel:${esc(c.phone)}" style="font-weight:700">Call ${esc(c.phone)}</a>`:''}</div>
   <div class="hero" style="margin-top:12px"><span>Missed as on ${missFd(d)}</span><b>${r.miss} day${r.miss>1?'s':''}</b><span>${inr(r.amt)} missed \u00b7 last paid ${r.last?missFd(r.last):'never'}</span></div>
   <div class="stats"><div class="stat"><b>${inr(inst)}</b><span class="mute">Daily instalment</span></div><div class="stat"><b>${inr(paid(l))}</b><span class="mute">Paid so far</span></div></div>
-  <h2>Days not paid</h2><div class="card">${gapHtml(r)}</div>
+  <h2>Not paid on</h2><div class="card" style="padding:0 14px">${npList}</div>
   <h2>Day by day (last ${rows.length} days)</h2><div class="card tbl"><table><tr><th>Date</th><th>Due</th><th>Paid</th><th>Status</th></tr>${rows.join('')}</table></div>
   <button class="btn alt" style="margin-top:12px" onclick="H.missGo('${c.id}')">Open full customer</button>`)}
 function missHtml(){if(MS.lid)return missDetail();const d=MS.d,v=missRows(d).filter(r=>r.miss>=MS.min),G={};v.forEach(r=>(G[r.emp]=G[r.emp]||[]).push(r));
   const tot=v.reduce((s,r)=>s+r.amt,0),ids=Object.keys(G).sort((a,b)=>G[b].reduce((s,r)=>s+r.amt,0)-G[a].reduce((s,r)=>s+r.amt,0));
   const chips=[1,3,7,15].map(n=>`<span onclick="H.missMin(${n})" style="padding:7px 12px;border-radius:99px;font-size:13px;border:1px solid var(--soft);cursor:pointer;${MS.min===n?'background:var(--brand);color:#fff':'background:var(--card)'}">${n}+ day${n>1?'s':''}</span>`).join('');
-  const groups=ids.map(id=>{const a=G[id];return `<h2 style="margin:16px 0 6px">${esc(nm(id))} <span class="mute" style="font-size:13px;font-weight:600">${a.length} customer${a.length>1?'s':''} \u00b7 ${inr(a.reduce((s,r)=>s+r.amt,0))}</span></h2>`+a.map(r=>`<div class="card row" style="align-items:flex-start"><div style="flex:1;min-width:0"><button onclick="H.missOpen('${r.l.id}')" style="background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--brand);text-align:left;cursor:pointer;text-decoration:underline">${esc(r.c.name)}</button> <span class="mute">\u00b7 ${LID(r.l)}</span><div class="mute">Missed <b style="color:var(--red)">${r.miss} day${r.miss>1?'s':''}</b> \u00b7 last paid ${r.last?missFd(r.last):'never'}</div>${gapHtml(r)}</div><div style="text-align:right"><b>${inr(r.amt)}</b>${r.c.phone?`<div><a href="tel:${esc(r.c.phone)}" style="font-size:13px;font-weight:700">Call</a></div>`:''}</div></div>`).join('')}).join('');
+  const groups=ids.map(id=>{const a=G[id];return `<h2 style="margin:16px 0 6px">${esc(nm(id))} <span class="mute" style="font-size:13px;font-weight:600">${a.length} customer${a.length>1?'s':''} \u00b7 ${inr(a.reduce((s,r)=>s+r.amt,0))}</span></h2>`+a.map(r=>`<div class="card row" style="align-items:flex-start"><div style="flex:1;min-width:0"><button onclick="H.missOpen('${r.l.id}')" style="background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--brand);text-align:left;cursor:pointer;text-decoration:underline">${esc(r.c.name)}</button> <span class="mute">\u00b7 ${LID(r.l)}</span><div class="mute">Missed <b style="color:var(--red)">${r.miss} day${r.miss>1?'s':''}</b> \u00b7 last paid ${r.last?missFd(r.last):'never'}</div></div><div style="text-align:right"><b>${inr(r.amt)}</b>${r.c.phone?`<div><a href="tel:${esc(r.c.phone)}" style="font-size:13px;font-weight:700">Call</a></div>`:''}</div></div>`).join('')}).join('');
   return `<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px))"><div style="max-width:560px;margin:0 auto"><div class="row"><b style="font-size:20px">Missed days</b><button class="btn sm" onclick="H.missClose()">Close</button></div>
   <div class="row" style="margin-top:10px"><button class="back" onclick="H.missD(-1)">\u2039 Prev</button><input type="date" value="${d}" max="${TODAY}" aria-label="Date" style="width:auto;height:44px" onchange="H.missSet(this.value)"><button class="back" onclick="H.missD(1)">Next \u203a</button></div>
   <div class="hero" style="margin-top:12px"><span>Behind on instalments \u00b7 ${missFd(d)}</span><b>${v.length} customer${v.length===1?'':'s'}</b><span>${inr(tot)} missed</span></div>
@@ -347,9 +349,67 @@ function R(){syncSoon();if(Date.now()<HOLD)return;const a=document.activeElement
 $('app').addEventListener('focusout',()=>{if(dirty){dirty=false;setTimeout(render,400)}});
 window.addEventListener('online',render);window.addEventListener('offline',render);
 
+/* ---------- location sharing + employee map ---------- */
+const locOk=()=>'geolocation' in navigator;
+let LOCI=0,LOCP=null,LOCERR=0;
+const locFix=p=>({lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy||0),ts:Date.now()});
+function locPoll(){if(document.hidden||!ME||ME.role!=='employee'||!locOk())return;
+  navigator.geolocation.getCurrentPosition(p=>{LOCERR=0;LOCP=locFix(p);setDoc(doc(db,'locations',ME.uid),{uid:ME.uid,name:ME.name,...LOCP}).catch(()=>{})},e=>{if(e&&e.code===1)LOCERR=1},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
+function locBegin(){if(LOCI)return;LOCI=setInterval(locPoll,180000);locPoll()}
+function startLocSvc(){if(!ME||ME.role!=='employee'||!locOk())return;if(LS.get('vmf_loc_ok'))locBegin();else H.locNotice()}
+function stopLocSvc(){clearInterval(LOCI);LOCI=0;LOCP=null;LOCERR=0}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LOCI)locPoll()});
+function locPay(pid,day){if(!LOCI)return;const w=q=>setDoc(doc(db,'paylocs',pid),{emp:ME.uid,day,lat:q.lat,lng:q.lng,acc:q.acc,ts:Date.now()}).catch(()=>{});
+  if(LOCP&&Date.now()-LOCP.ts<90000)return w(LOCP);
+  navigator.geolocation.getCurrentPosition(p=>w(locFix(p)),()=>{if(LOCP&&Date.now()-LOCP.ts<1800000)w(LOCP)},{enableHighAccuracy:true,timeout:8000,maximumAge:60000})}
+const MP={m:'live',day:'',emp:'all',pins:[],sel:-1,lat:20.59,lng:78.96,z:5,live:[],un:null,miss:0,busy:false,dx:0,dy:0,mvd:0};
+const mpW=z=>Math.pow(2,z)*256,mpX=(g,z)=>(g+180)/360*mpW(z);
+const mpY=(a,z)=>{const s=Math.sin(a*Math.PI/180);return(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*mpW(z)};
+const mpLng=(x,z)=>x/mpW(z)*360-180;
+const mpLat=(y,z)=>{const n=Math.PI-2*Math.PI*y/mpW(z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)))};
+const mpPal=['#1565c0','#2e7d32','#ef6c00','#6a1b9a','#c62828','#00838f'];
+const mpCol=id=>mpPal[Math.max(0,emps().findIndex(u=>u.id===id))%mpPal.length];
+const mpAgo=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'Just now':m<60?m+' min ago':Math.round(m/60)+' hr ago'};
+function mpFit(){const v=$('mpv'),w=v?v.clientWidth:360,hh=v?v.clientHeight:320,P=MP.pins;
+  if(!P.length){MP.lat=20.59;MP.lng=78.96;MP.z=5;return}
+  if(P.length===1){MP.lat=P[0].lat;MP.lng=P[0].lng;MP.z=16;return}
+  const la=P.map(p=>p.lat),ln=P.map(p=>p.lng),a=Math.min(...la),b=Math.max(...la),c=Math.min(...ln),d=Math.max(...ln);
+  MP.lat=(a+b)/2;MP.lng=(c+d)/2;
+  for(let z=17;z>=3;z--){if(Math.abs(mpX(d,z)-mpX(c,z))<w-90&&Math.abs(mpY(a,z)-mpY(b,z))<hh-90){MP.z=z;return}}MP.z=3}
+function mpDraw(){const v=$('mpv');if(!v)return;const w=v.clientWidth,hh=v.clientHeight,z=MP.z,cx=mpX(MP.lng,z),cy=mpY(MP.lat,z),n=Math.pow(2,z);
+  const x0=Math.floor((cx-w/2)/256),x1=Math.floor((cx+w/2)/256),y0=Math.max(0,Math.floor((cy-hh/2)/256)),y1=Math.min(n-1,Math.floor((cy+hh/2)/256));let t='';
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const tx=((x%n)+n)%n;t+=`<img draggable="false" alt="" onerror="this.style.display='none'" src="https://tile.openstreetmap.org/${z}/${tx}/${y}.png" style="position:absolute;left:${Math.round(x*256-cx+w/2)}px;top:${Math.round(y*256-cy+hh/2)}px;width:256px;height:256px;max-width:none">`}
+  const m=MP.pins.map((p,i)=>`<div class="mpk${i===MP.sel?' on':''}" onclick="H.mpSel(${i})" style="left:${Math.round(mpX(p.lng,z)-cx+w/2)}px;top:${Math.round(mpY(p.lat,z)-cy+hh/2)}px;background:${p.c}">${esc(p.k)}</div>`).join('');
+  $('mpl').innerHTML=t+m;$('mpl').style.transform=''}
+function mpBind(){const v=$('mpv');let sx=0,sy=0,dr=0,mv=0;
+  v.onpointerdown=e=>{dr=1;mv=0;sx=e.clientX;sy=e.clientY;MP.dx=MP.dy=0};
+  v.onpointermove=e=>{if(!dr)return;MP.dx=e.clientX-sx;MP.dy=e.clientY-sy;if(Math.abs(MP.dx)+Math.abs(MP.dy)>5)mv=1;if(mv)$('mpl').style.transform=`translate(${MP.dx}px,${MP.dy}px)`};
+  v.onpointerup=v.onpointercancel=v.onpointerleave=()=>{if(!dr)return;dr=0;if(mv){const z=MP.z;MP.lng=mpLng(mpX(MP.lng,z)-MP.dx,z);MP.lat=Math.max(-80,Math.min(80,mpLat(mpY(MP.lat,z)-MP.dy,z)));MP.mvd=Date.now();MP.dx=MP.dy=0;mpDraw()}};
+  v.onwheel=e=>{e.preventDefault();H.mpZ(e.deltaY<0?1:-1)}}
+function mpInfo(){const el=$('mpi');if(!el)return;const P=MP.pins;let s='';
+  if(MP.busy)s='<div class="mute" style="margin-top:12px">Loading\u2026</div>';
+  else s=`<div class="mute" style="margin:12px 2px 6px">${P.length?(MP.m==='live'?P.length+(P.length>1?' employees':' employee')+' on the map':P.length+(P.length>1?' collections':' collection')+' with location'):(MP.m==='live'?'No location received yet.':'No collections with location on this date.')}${MP.m==='day'&&MP.miss?' \u00b7 '+MP.miss+' without location':''}</div>`+P.map((p,i)=>`<div class="card row" style="cursor:pointer;${i===MP.sel?'outline:2px solid var(--brand)':''}" onclick="H.mpSel(${i})"><div style="display:flex;gap:10px;align-items:center"><span class="mpk st" style="background:${p.c}">${esc(p.k)}</span><div><b>${esc(p.t)}</b><div class="mute">${esc(p.s)}</div></div></div></div>`).join('');
+  el.innerHTML=s}
+function mpRefresh(fit){
+  if(MP.m==='live'){const E=emps();MP.pins=MP.live.filter(l=>(MP.emp==='all'||l.id===MP.emp)&&E.some(u=>u.id===l.id)).map(l=>({lat:l.lat,lng:l.lng,acc:l.acc,k:String(nm(l.id)||'?').charAt(0).toUpperCase(),c:Date.now()-l.ts>2700000?'#8a94a6':mpCol(l.id),t:nm(l.id),s:mpAgo(l.ts)+' \u00b7 \u00b1'+l.acc+' m'}))}
+  if(fit)mpFit();mpDraw();mpInfo()}
+async function mpLoad(){MP.sel=-1;
+  if(MP.m==='live'){if(!MP.un)MP.un=onSnapshot(collection(db,'locations'),s=>{MP.live=s.docs.map(d=>({id:d.id,...d.data()}));mpRefresh(MP.pins.length===0)});mpRefresh(true);return}
+  if(MP.un){MP.un();MP.un=null}
+  MP.busy=true;mpInfo();
+  try{const s=await getDocs(query(collection(db,'paylocs'),where('day','==',MP.day))),E=emps(),pl={};s.docs.forEach(d=>pl[d.id]=d.data());
+    const ps=D.payments.filter(p=>p.date===MP.day&&E.some(u=>u.id===p.emp)&&(MP.emp==='all'||p.emp===MP.emp)).sort((a,b)=>(a.time||'')<(b.time||'')?-1:1);
+    MP.pins=[];MP.miss=0;
+    ps.forEach(p=>{const l=pl[p.id];if(!l){MP.miss++;return}MP.pins.push({lat:l.lat,lng:l.lng,acc:l.acc,k:String(MP.pins.length+1),c:mpCol(p.emp),t:inr(p.amount)+' \u00b7 '+cust(p.cid).name,s:(p.time||'')+' \u00b7 '+nm(p.emp)+' \u00b7 '+lidOf(p.lid)})})
+  }catch(e){MP.pins=[];flash('Could not load locations')}
+  MP.busy=false;mpRefresh(true)}
+function mpShell(){const E=emps(),dm=MP.m==='day';
+  $('pop').innerHTML=`<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 30px"><div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">Employee map</b><button class="btn sm" onclick="H.mpClose()">Close</button></div><div style="display:flex;gap:8px;margin:12px 0"><button class="btn ${MP.m==='live'?'':'alt'}" style="margin:0" onclick="H.mpMode('live')">Live</button><button class="btn ${dm?'':'alt'}" style="margin:0" onclick="H.mpMode('day')">Collections</button></div>${dm?`<div class="row" style="gap:8px;margin-bottom:8px"><button class="back" onclick="H.mpDay(-1)">\u2039</button><input type="date" value="${MP.day}" max="${TODAY}" aria-label="Date" style="width:auto;flex:1;height:44px" onchange="H.mpDay(0,this.value)"><button class="back" onclick="H.mpDay(1)">\u203a</button></div>`:''}<select aria-label="Employee" style="height:44px;margin-bottom:10px" onchange="H.mpEmp(this.value)"><option value="all">All employees</option>${E.map(u=>`<option value="${u.id}"${MP.emp===u.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select><div id="mpv" style="position:relative;height:min(55vh,420px);background:#e4e8ee;border-radius:14px;overflow:hidden;touch-action:none;user-select:none"><div id="mpl" style="position:absolute;inset:0"></div><div style="position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px"><button class="btn sm" style="margin:0;width:38px" onclick="H.mpZ(1)">+</button><button class="btn sm" style="margin:0;width:38px" onclick="H.mpZ(-1)">\u2212</button><button class="btn sm" style="margin:0;width:38px" onclick="H.mpFit()">\u25ce</button></div><div style="position:absolute;left:6px;bottom:4px;font-size:10px;color:#333;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px">\u00a9 OpenStreetMap contributors</div></div><div id="mpi"></div></div></div>`;
+  mpBind()}
+
 /* ---------- auth + data ---------- */
 onAuthStateChanged(auth,async u=>{
-  U.forEach(f=>f());U=[];ME=null;if(PU){PU();PU=null}ST={};DEL={customers:[],loans:[],payments:[],handovers:[]};DP=[];D={users:[],customers:[],loans:[],payments:[],proofs:[],handovers:[]};
+  U.forEach(f=>f());U=[];ME=null;stopLocSvc();if(PU){PU();PU=null}ST={};DEL={customers:[],loans:[],payments:[],handovers:[]};DP=[];D={users:[],customers:[],loans:[],payments:[],proofs:[],handovers:[]};
   if(u){
     try{
       {const last=+LS.get('vmf_last')||0;if(last&&Date.now()-last>IDLE){ERR='You were logged out after 2 hours of inactivity. Please log in again.';LS.del('vmf_last');await signOut(auth);return}}
@@ -367,7 +427,7 @@ onAuthStateChanged(auth,async u=>{
   }
   READY=true;render();
 });
-function sub(){PL=false;
+function sub(){PL=false;startLocSvc();
   const o=own()||spec(),ow=own(),w=(n,f)=>o?collection(db,n):query(collection(db,n),where(f,'==',ME.uid));
   const L=(n,f)=>U.push(onSnapshot(w(n,f==='lemp'?'lemp':'emp'),{includeMetadataChanges:true},s=>{const a=s.docs.map(d=>({id:d.id,...d.data(),_p:d.metadata.hasPendingWrites}));D[n]=a.filter(x=>!x.deleted);if(ow)DEL[n]=a.filter(x=>x.deleted);if(ow&&n==='loans'){migrateIds();ensureKeys()}if(n==='payments')PL=true;R()},e=>console.error(e)));
   L('customers','emp');L('loans','emp');L('payments','lemp');if(!spec())L('handovers','emp');
@@ -404,6 +464,16 @@ const H=window.H={
     const sec=ids.map(id=>`<h2 class="ph2">${esc(nm(id))}: ${G[id].length} customer${G[id].length>1?'s':''}</h2>${mx(G[id])}`).join('');
     printDoc('Missed Days Register',missFd(MS.d)+' \u00b7 last '+WD+' days',`<div class="psub">\u2713 paid or covered \u00b7 \u2717 missed \u00b7 \u00bd part paid \u00b7 \u2013 not due</div>${kv}<h2 class="ph2">Summary by collector</h2>${sm}${sec}`,'Missed-days-'+MS.d,true)},
 
+  map(){UI.pfx=false;render();if(!own())return;MP.m='live';MP.day=TODAY;MP.emp='all';MP.pins=[];MP.live=[];MP.sel=-1;mpShell();mpLoad()},
+  mpClose(){if(MP.un){MP.un();MP.un=null}$('pop').innerHTML=''},
+  mpMode(m){MP.m=m;MP.pins=[];MP.sel=-1;mpShell();mpLoad()},
+  mpEmp(v){MP.emp=v;mpLoad()},
+  mpDay(n,v){const d=v||addDays(MP.day,n);MP.day=d>TODAY?TODAY:d;mpShell();mpLoad()},
+  mpZ(d){MP.z=Math.min(18,Math.max(2,MP.z+d));mpDraw()},
+  mpFit(){mpFit();mpDraw()},
+  mpSel(i){if(Date.now()-MP.mvd<300)return;MP.sel=i;const p=MP.pins[i];if(p){MP.lat=p.lat;MP.lng=p.lng;if(MP.z<15)MP.z=15}mpDraw();mpInfo()},
+  locNotice(){UI.pfx=false;render();$('pop').innerHTML=`<div class="ov" style="z-index:30"><div class="card" style="width:100%;max-width:380px"><b>Location sharing</b><div class="mute" style="margin:8px 0 12px">While you use this app, management can see your location, and each payment you save records where it was collected. Tap Allow, then allow location when your phone asks.</div><button class="btn" onclick="H.locOn()">Allow</button><button class="btn alt" style="margin-top:8px" onclick="H.popNo()">Not now</button></div></div>`},
+  locOn(){LS.set('vmf_loc_ok','1');H.popNo();locBegin();flash('Location sharing is on')},
   maint(){UI.pfx=false;render();if(!own())return;MR.tab='del';MR.f='all';MR.sel.clear();MR.cf=false;MR.ed=null;MR.dl=false;H.mrDraw()},
   mrDraw(){const A=mrItems(),del=MR.tab==='del',n=MR.sel.size;
     $('pop').innerHTML=`<div class="mr"><div class="mrw"><div class="mrh"><div><b>Maintenance room</b><div class="mrb">Private tools for management</div></div><button class="btn sm" onclick="H.mrClose()">Close</button></div><div class="mrt"><button class="${del?'on':''}" onclick="H.mrTab('del')">Deleted entries${A.length?' ('+A.length+')':''}</button><button class="${MR.tab==='emp'?'on':''}" onclick="H.mrTab('emp')">Employees</button><button class="${MR.tab==='set'?'on':''}" onclick="H.mrTab('set')">Settings</button></div>${del?mrDelBody(A):MR.tab==='set'?mrSetBody():mrEmpBody()}</div></div>${del?`<div class="mrbar"><button class="btn alt" onclick="H.mrAll()">Select all</button><button class="btn alt" onclick="H.mrNone()">Clear</button><button class="btn dng" style="flex:1.4" ${n?'':'disabled'} onclick="H.mrAsk()">${n?'Delete ('+n+')':'Delete'}</button></div>`:''}${MR.cf?`<div class="ov" style="z-index:40"><div class="card" style="width:100%;max-width:380px"><b style="color:var(--red,#c62828)">Delete ${n} entr${n>1?'ies':'y'} permanently?</b><div class="mute" style="margin:8px 0 12px">A backup file downloads first. This cannot be undone. Related entries (like a customer's loans) are removed only if you selected them. Enter your management PIN to confirm.</div><input id="mpin" type="password" inputmode="numeric" maxlength="6" placeholder="Your management PIN"><button class="btn dng" style="margin-top:12px" onclick="H.mrYes()">Delete permanently</button><button class="btn alt" style="margin-top:8px" onclick="H.mrNo()">Cancel</button></div></div>`:''}${MR.ed?mrSheet():''}`},
@@ -465,7 +535,8 @@ const H=window.H={
     const mode=UI.mode;
     const go=()=>{
       const n=new Date(),t=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2),td=iso(n);
-      setDoc(doc(collection(db,'payments')),{lid:l.id,cid:l.cid,lemp:l.emp,emp:ME.uid,date:dt,entered:td,dnum:+dt.replace(/-/g,''),time:t,amount:a,mode,ts:Date.now()}).catch(()=>flash('Could not save this payment'));
+      const pref=doc(collection(db,'payments'));setDoc(pref,{lid:l.id,cid:l.cid,lemp:l.emp,emp:ME.uid,date:dt,entered:td,dnum:+dt.replace(/-/g,''),time:t,amount:a,mode,ts:Date.now()}).catch(()=>flash('Could not save this payment'));
+      if(!own())locPay(pref.id,td);
       UI.pick='';UI.pd='';
       flash(dt!==td?'Back-dated payment saved for '+fmtD(dt):a>=bal?'Saved. Loan closed':(navigator.onLine?'Payment saved':'Saved offline. Will sync later'));
     };
@@ -944,7 +1015,7 @@ function loginView(){return `${BAN}<div class="card"><h2 style="margin-top:0">Lo
 
 function head(){
   const pc=D.payments.filter(p=>p._p).length;
-  return `${BAN}<header><div><b>${esc(disp(ME.name))}</b> <span class="mute">\u00b7 ${ME.role==='owner'?'Management':ME.role==='spectator'?'View only':'Employee'}</span></div><div class="pfm"><button class="btn sm" onclick="H.pfm()">${esc(disp(ME.name||'?').trim().charAt(0).toUpperCase())} &#9662;</button>${UI.pfx?`<div class="pmenu">${own()?'<button onclick="H.maint()">Maintenance room</button>':''}<button onclick="H.out()">Log out</button></div>`:''}</div></header>`
+  return `${BAN}<header><div><b>${esc(disp(ME.name))}</b> <span class="mute">\u00b7 ${ME.role==='owner'?'Management':ME.role==='spectator'?'View only':'Employee'}</span></div><div class="pfm"><button class="btn sm" onclick="H.pfm()">${esc(disp(ME.name||'?').trim().charAt(0).toUpperCase())} &#9662;</button>${UI.pfx?`<div class="pmenu">${own()?'<button onclick="H.maint()">Maintenance room</button><button onclick="H.map()">Employee map</button>':''}${ME.role==='employee'&&locOk()?`<div class="mute" style="padding:12px 16px">Location sharing: ${LOCERR?'Blocked in phone settings':LOCI?'On':'Off'}</div>${LOCI?'':'<button onclick="H.locNotice()">Turn on location sharing</button>'}`:''}<button onclick="H.out()">Log out</button></div>`:''}</div></header>`
    +(!navigator.onLine?`<div class="bar">You are offline. Payments are saved on this phone and sync later.</div>`:'')
    +(pc?`<div class="bar">${pc} payment${pc>1?'s':''} pending sync</div>`:'');
 }
