@@ -201,20 +201,41 @@ function mrSheet(){const u=D.users.find(x=>x.id===MR.ed);if(!u)return '';
     return `<div class="ov" style="z-index:41"><div class="card sheet"><b class="dng" style="background:none!important;color:var(--red,#c62828)!important">Delete ${esc(u.name)}?</b><div class="mrb" style="margin:8px 0 12px;opacity:.85">${n?`This account still has ${n} customer${n>1?'s':''}. Reassign them first (Team tab, Assign customers), then come back.`:`The login is removed and cannot be undone. Past entries keep this name in reports. The phone number can be used for a new account afterwards.`}</div>${n?'':`<label>Your management PIN</label><input id="mdp" type="password" inputmode="numeric" maxlength="6" placeholder="Required"><button class="btn dng" style="margin-top:12px" onclick="H.mrDelYes()">Delete account</button>`}<button class="btn alt" style="margin-top:8px" onclick="H.mrDelNo()">${n?'Back':'Cancel'}</button></div></div>`}
   return `<div class="ov" style="z-index:40;align-items:flex-end" onclick="H.mrEdX()"><div class="card sheet" onclick="event.stopPropagation()"><b>Edit ${u.role==='spectator'?'spectator':'employee'}</b><label>Name</label><input id="mnm" value="${esc(u.name)}" maxlength="40"><label>Phone (login ID)</label><input value="${esc(u.phone)}" disabled><div class="mrb">The phone number can't be changed. To use another number, delete this account and add a new one.</div><label>New PIN (leave empty to keep)</label><input id="mnp" inputmode="numeric" maxlength="6" placeholder="6 digits"><label class="mrk"><input type="checkbox" id="mac" ${u.active===false?'':'checked'}> Account enabled</label>${u.role==='employee'?`<label class="mrk"><input type="checkbox" id="mca" ${u.canAdd?'checked':''}> Can add customers and loans</label>`:''}<label>Your management PIN</label><input id="mop" type="password" inputmode="numeric" maxlength="6" placeholder="Required to save"><button class="btn" style="margin-top:12px" onclick="H.mrSave()">Save changes</button><button class="btn alt" style="margin-top:8px" onclick="H.mrEdX()">Cancel</button><div class="dz"><button class="btn dng" onclick="H.mrDelAsk()">Delete this account</button></div></div></div>`}
 const MS={d:null,min:1};
+const fmtS=x=>new Date(x+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const rangeS=(a,b)=>a.slice(5,7)===b.slice(5,7)?(+a.slice(8))+'\u2013'+fmtS(b):fmtS(a)+' \u2013 '+fmtS(b);
+function missGaps(l,d,pl){
+  const inst=l.amount/100,days=Math.min(100,diff(d,l.disbursal)),last=addDays(l.disbursal,days),by={};let bank=0,late=0;
+  pl.forEach(p=>{const c=p.amount/inst;if(p.date<=l.disbursal)bank+=c;else if(p.date>last)late+=c;else by[p.date]=(by[p.date]||0)+c});
+  const out=[];
+  for(let k=1;k<=days;k++){const dt=addDays(l.disbursal,k),c=by[dt]||0;
+    if(c>=1){let sp=c-1;for(const o of out){if(sp<=1e-9)break;const t=Math.min(o.need,sp);o.need-=t;sp-=t}bank+=sp}
+    else{let need=1-c;const t=Math.min(bank,need);bank-=t;need-=t;if(need>1e-9)out.push({d:dt,need})}}
+  for(const o of out){if(late<=1e-9)break;const t=Math.min(o.need,late);o.need-=t;late-=t}
+  return out.filter(o=>o.need>1e-6).map(o=>({d:o.d,need:Math.min(1,o.need),amt:Math.round(Math.min(1,o.need)*inst)}))}
+function gapRanges(g){const o=[];let i=0;
+  while(i<g.length){const a=g[i];
+    if(a.need<0.999){o.push({t:fmtS(a.d),n:1,part:a.amt});i++;continue}
+    let j=i;while(j+1<g.length&&g[j+1].need>=0.999&&g[j+1].d===addDays(g[j].d,1))j++;
+    const n=j-i+1;o.push({t:n===1?fmtS(a.d):rangeS(a.d,g[j].d),n,part:0});i=j+1}
+  return o}
+const gapTxt=g=>gapRanges(g).map(x=>x.n>1?x.t+' ('+x.n+' days)':x.part?x.t+' (short '+inr(x.part)+')':x.t).join(', ');
+function gapHtml(r){const a=gapRanges(r.gaps||[]);if(!a.length)return '';
+  const chip=x=>`<span style="display:inline-block;padding:3px 10px;margin:4px 6px 0 0;border-radius:99px;font-size:12.5px;font-weight:600;${x.part?'background:rgba(224,138,0,.16);color:#b36b00':'background:rgba(198,40,40,.12);color:var(--red,#c62828)'}">${x.n>1?x.t+' \u00b7 '+x.n+' days':x.part?x.t+' \u00b7 short '+inr(x.part):x.t}</span>`;
+  return `<div style="margin-top:8px"><div class="mute" style="font-size:12px">Not paid on</div><div>${a.map(chip).join('')}</div></div>`}
 function missRows(d){const o=[];D.loans.forEach(l=>{if(l.disbursal>=d)return;const inst=l.amount/100,days=Math.min(100,diff(d,l.disbursal)),pl=lp(l).filter(p=>p.date<=d),pd=pl.reduce((s,p)=>s+p.amount,0);
   if(l.amount-pd<=0.5)return;const miss=Math.ceil((inst*days-pd)/inst-1e-9);if(miss<1)return;
-  o.push({l,c:cust(l.cid),miss,amt:Math.min(Math.round(l.amount-pd),Math.round(inst*days-pd)),last:pl.reduce((m,p)=>p.date>m?p.date:m,''),emp:l.emp})});
+  o.push({l,c:cust(l.cid),miss,amt:Math.min(Math.round(l.amount-pd),Math.round(inst*days-pd)),last:pl.reduce((m,p)=>p.date>m?p.date:m,''),emp:l.emp,gaps:missGaps(l,d,pl)})});
   return o.sort((a,b)=>b.miss-a.miss||b.amt-a.amt)}
 const missFd=x=>new Date(x+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 function missHtml(){const d=MS.d,v=missRows(d).filter(r=>r.miss>=MS.min),G={};v.forEach(r=>(G[r.emp]=G[r.emp]||[]).push(r));
   const tot=v.reduce((s,r)=>s+r.amt,0),ids=Object.keys(G).sort((a,b)=>G[b].reduce((s,r)=>s+r.amt,0)-G[a].reduce((s,r)=>s+r.amt,0));
   const chips=[1,3,7,15].map(n=>`<span onclick="H.missMin(${n})" style="padding:7px 12px;border-radius:99px;font-size:13px;border:1px solid var(--soft);cursor:pointer;${MS.min===n?'background:var(--brand);color:#fff':'background:var(--card)'}">${n}+ day${n>1?'s':''}</span>`).join('');
-  const groups=ids.map(id=>{const a=G[id];return `<h2 style="margin:16px 0 6px">${esc(nm(id))} <span class="mute" style="font-size:13px;font-weight:600">${a.length} customer${a.length>1?'s':''} \u00b7 ${inr(a.reduce((s,r)=>s+r.amt,0))}</span></h2>`+a.map(r=>`<div class="card row"><div><b>${esc(r.c.name)}</b> <span class="mute">\u00b7 ${LID(r.l)}</span><div class="mute">Missed <b style="color:var(--red)">${r.miss} day${r.miss>1?'s':''}</b> \u00b7 last paid ${r.last?missFd(r.last):'never'}</div></div><div style="text-align:right"><b>${inr(r.amt)}</b>${r.c.phone?`<div><a href="tel:${esc(r.c.phone)}" style="font-size:13px;font-weight:700">Call</a></div>`:''}</div></div>`).join('')}).join('');
+  const groups=ids.map(id=>{const a=G[id];return `<h2 style="margin:16px 0 6px">${esc(nm(id))} <span class="mute" style="font-size:13px;font-weight:600">${a.length} customer${a.length>1?'s':''} \u00b7 ${inr(a.reduce((s,r)=>s+r.amt,0))}</span></h2>`+a.map(r=>`<div class="card row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(r.c.name)}</b> <span class="mute">\u00b7 ${LID(r.l)}</span><div class="mute">Missed <b style="color:var(--red)">${r.miss} day${r.miss>1?'s':''}</b> \u00b7 last paid ${r.last?missFd(r.last):'never'}</div>${gapHtml(r)}</div><div style="text-align:right"><b>${inr(r.amt)}</b>${r.c.phone?`<div><a href="tel:${esc(r.c.phone)}" style="font-size:13px;font-weight:700">Call</a></div>`:''}</div></div>`).join('')}).join('');
   return `<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px))"><div style="max-width:560px;margin:0 auto"><div class="row"><b style="font-size:20px">Missed days</b><button class="btn sm" onclick="H.missClose()">Close</button></div>
   <div class="row" style="margin-top:10px"><button class="back" onclick="H.missD(-1)">\u2039 Prev</button><input type="date" value="${d}" max="${TODAY}" aria-label="Date" style="width:auto;height:44px" onchange="H.missSet(this.value)"><button class="back" onclick="H.missD(1)">Next \u203a</button></div>
   <div class="hero" style="margin-top:12px"><span>Behind on instalments \u00b7 ${missFd(d)}</span><b>${v.length} customer${v.length===1?'':'s'}</b><span>${inr(tot)} missed</span></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0">${chips}</div>${groups||'<div class="card mute" style="margin-top:12px">No one is behind on this date.</div>'}
-  ${own()&&v.length?`<button class="btn" style="margin-top:16px" onclick="H.missPdf()">Download (PDF)</button>`:''}</div></div>`}
+  ${own()&&v.length?`<button class="btn" style="margin-top:16px" onclick="H.missPdf()">Download missed days report (PDF)</button>`:''}</div></div>`}
 const rcUrl=l=>(window.RECEIPT_BASE||new URL('receipt.html',location.href).href)+'?k='+l.qk;
 const inr=n=>'\u20b9'+Math.round(n).toLocaleString('en-IN');
 const iso=d=>{const m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(x<10?'0':'')+x};
@@ -342,8 +363,13 @@ const H=window.H={
   missSet(v){if(!v||v>TODAY)return;MS.d=v;H.missDraw()},
   missMin(n){MS.min=n;H.missDraw()},
   missPdf(){const v=missRows(MS.d).filter(r=>r.miss>=MS.min).sort((a,b)=>nm(a.emp)<nm(b.emp)?-1:nm(a.emp)>nm(b.emp)?1:b.miss-a.miss);
-    const rows=v.map((r,i)=>[String(i+1),esc(r.c.name),LID(r.l),String(r.miss),inr(r.amt),r.last||'never',esc(nm(r.emp))]);
-    printDoc('Missed Days Report',missFd(MS.d),`<h2 class="ph2">Key figures</h2>`+kpiTbl([['Customers behind',String(v.length)],['Total amount missed',inr(v.reduce((s,r)=>s+r.amt,0))],['Total days missed',String(v.reduce((s,r)=>s+r.miss,0))],['Report date',fmtD(MS.d)]])+`<h2 class="ph2">Customers behind on instalments</h2>`+ptbl(['#','Customer','Loan ID','Days missed','Amount missed','Last paid','Collector'],rows,['c','l','l','r','r','l','l'],['','','','Total',inr(v.reduce((s,r)=>s+r.amt,0)),'','']),'Missed-days-'+MS.d)},
+    const G={};v.forEach(r=>(G[r.emp]=G[r.emp]||[]).push(r));const ids=Object.keys(G).sort((a,b)=>nm(a)<nm(b)?-1:1);
+    const sA=a=>a.reduce((t,r)=>t+r.amt,0),sD=a=>a.reduce((t,r)=>t+r.miss,0);
+    const kv=kpiTbl([['Customers behind',String(v.length)],['Total amount missed',inr(sA(v))],['Total days missed',String(sD(v))],['Report date',fmtD(MS.d)]]);
+    const sm=ptbl(['Collector','Customers','Days missed','Amount missed'],ids.map(id=>[esc(nm(id)),String(G[id].length),String(sD(G[id])),inr(sA(G[id]))]),['l','r','r','r'],['Total',String(v.length),String(sD(v)),inr(sA(v))]);
+    const hd=['#','Customer','Phone','Loan ID','Days missed','Missed dates','Amount missed','Last paid'];
+    const sec=ids.map(id=>{const a=G[id];return `<h2 class="ph2">${esc(nm(id))}: ${a.length} customer${a.length>1?'s':''}</h2>`+ptbl(hd,a.map((r,i)=>[String(i+1),esc(r.c.name),esc(r.c.phone||''),LID(r.l),String(r.miss),esc(gapTxt(r.gaps||[])),inr(r.amt),r.last?missFd(r.last):'never']),['c','l','l','l','r','l','r','l'],['','','','',String(sD(a)),'Subtotal',inr(sA(a)),''])}).join('');
+    printDoc('Missed Days Report',missFd(MS.d),`<h2 class="ph2">Key figures</h2>${kv}<h2 class="ph2">Summary by collector</h2>${sm}${sec}`,'Missed-days-'+MS.d)},
 
   maint(){UI.pfx=false;render();if(!own())return;MR.tab='del';MR.f='all';MR.sel.clear();MR.cf=false;MR.ed=null;MR.dl=false;H.mrDraw()},
   mrDraw(){const A=mrItems(),del=MR.tab==='del',n=MR.sel.size;
