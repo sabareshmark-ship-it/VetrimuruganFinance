@@ -83,8 +83,21 @@ textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:
 @media print{
 @page{size:A4;margin:12mm 12mm 16mm}
 @page{@bottom-right{content:"Page " counter(page) " of " counter(pages);font:9px system-ui,Arial;color:#666}}
+@page land{size:A4 landscape;margin:10mm 10mm 14mm}
+#pr.land{page:land}
+#pr .mx{width:100%;border-collapse:collapse;font-size:9.5px;margin-bottom:8px;font-family:system-ui,'Noto Sans Tamil','Segoe UI Symbol','Noto Sans Symbols2',Arial,sans-serif}
+#pr .mx th,#pr .mx td{border:1px solid #9fb0d6;padding:3px 2px;text-align:center}
+#pr .mx th{background:#12327f;color:#fff;font-weight:700;line-height:1.15}
+#pr .mx th small{display:block;font-weight:400;font-size:7.5px}
+#pr .mx .l{text-align:left;padding-left:5px}#pr .mx .r{text-align:right;padding-right:5px;white-space:nowrap}
+#pr .mx td.mxm{background:#f8d7d7;color:#b3201f;font-weight:700}
+#pr .mx td.mxh{background:#fbeacc;color:#8a5200;font-weight:700}
+#pr .mx td.mxo{color:#1b7a45;font-weight:700}
+#pr .mx td.mxn{color:#aaa;background:#f3f3f3}
+#pr .mx tfoot td{background:#dfe6f5;font-weight:700}
+#pr .mx tr{page-break-inside:avoid}#pr .mx thead{display:table-header-group}
 html,body{background:#fff!important;color:#000!important;padding:0!important;margin:0!important}
-.wrap,nav,.toast,.ov{display:none!important}
+.wrap,nav,.toast,.ov,#pop{display:none!important}
 #pr{display:block;font:12px/1.4 system-ui,'Noto Sans Tamil','Latha',Arial,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #pr .pban{display:block;max-height:38mm;width:auto;max-width:100%;margin:0 auto 5mm}
 #pr .pt1{font-size:20px;margin:0 0 2px;color:#12327f;border-bottom:2px solid #12327f;padding-bottom:4px}
@@ -200,7 +213,7 @@ function mrSheet(){const u=D.users.find(x=>x.id===MR.ed);if(!u)return '';
   if(MR.dl){const n=D.customers.filter(c=>c.emp===u.id).length;
     return `<div class="ov" style="z-index:41"><div class="card sheet"><b class="dng" style="background:none!important;color:var(--red,#c62828)!important">Delete ${esc(u.name)}?</b><div class="mrb" style="margin:8px 0 12px;opacity:.85">${n?`This account still has ${n} customer${n>1?'s':''}. Reassign them first (Team tab, Assign customers), then come back.`:`The login is removed and cannot be undone. Past entries keep this name in reports. The phone number can be used for a new account afterwards.`}</div>${n?'':`<label>Your management PIN</label><input id="mdp" type="password" inputmode="numeric" maxlength="6" placeholder="Required"><button class="btn dng" style="margin-top:12px" onclick="H.mrDelYes()">Delete account</button>`}<button class="btn alt" style="margin-top:8px" onclick="H.mrDelNo()">${n?'Back':'Cancel'}</button></div></div>`}
   return `<div class="ov" style="z-index:40;align-items:flex-end" onclick="H.mrEdX()"><div class="card sheet" onclick="event.stopPropagation()"><b>Edit ${u.role==='spectator'?'spectator':'employee'}</b><label>Name</label><input id="mnm" value="${esc(u.name)}" maxlength="40"><label>Phone (login ID)</label><input value="${esc(u.phone)}" disabled><div class="mrb">The phone number can't be changed. To use another number, delete this account and add a new one.</div><label>New PIN (leave empty to keep)</label><input id="mnp" inputmode="numeric" maxlength="6" placeholder="6 digits"><label class="mrk"><input type="checkbox" id="mac" ${u.active===false?'':'checked'}> Account enabled</label>${u.role==='employee'?`<label class="mrk"><input type="checkbox" id="mca" ${u.canAdd?'checked':''}> Can add customers and loans</label>`:''}<label>Your management PIN</label><input id="mop" type="password" inputmode="numeric" maxlength="6" placeholder="Required to save"><button class="btn" style="margin-top:12px" onclick="H.mrSave()">Save changes</button><button class="btn alt" style="margin-top:8px" onclick="H.mrEdX()">Cancel</button><div class="dz"><button class="btn dng" onclick="H.mrDelAsk()">Delete this account</button></div></div></div>`}
-const MS={d:null,min:1};
+const MS={d:null,min:1,lid:null};
 const fmtS=x=>new Date(x+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
 const rangeS=(a,b)=>a.slice(5,7)===b.slice(5,7)?(+a.slice(8))+'\u2013'+fmtS(b):fmtS(a)+' \u2013 '+fmtS(b);
 function missGaps(l,d,pl){
@@ -227,14 +240,28 @@ function missRows(d){const o=[];D.loans.forEach(l=>{if(l.disbursal>=d)return;con
   o.push({l,c:cust(l.cid),miss,amt:Math.min(Math.round(l.amount-pd),Math.round(inst*days-pd)),last:pl.reduce((m,p)=>p.date>m?p.date:m,''),emp:l.emp,gaps:missGaps(l,d,pl)})});
   return o.sort((a,b)=>b.miss-a.miss||b.amt-a.amt)}
 const missFd=x=>new Date(x+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
-function missHtml(){const d=MS.d,v=missRows(d).filter(r=>r.miss>=MS.min),G={};v.forEach(r=>(G[r.emp]=G[r.emp]||[]).push(r));
+function missDetail(){
+  const d=MS.d,r=missRows(d).find(x=>x.l.id===MS.lid),W=h=>`<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px))"><div style="max-width:560px;margin:0 auto"><div class="row"><button class="back" onclick="H.missBack()">\u2039 Back to missed days</button><button class="btn sm" onclick="H.missClose()">Close</button></div>${h}</div></div>`;
+  if(!r)return W('<div class="card mute" style="margin-top:12px">No missed days for this customer on this date.</div>');
+  const l=r.l,c=r.c,inst=dly(l),by={};lp(l).filter(p=>p.date<=d).forEach(p=>by[p.date]=(by[p.date]||0)+p.amount);
+  const days=Math.min(100,diff(d,l.disbursal)),rows=[];
+  for(let k=days;k>=Math.max(1,days-29);k--){const dt=addDays(l.disbursal,k),g=r.g.find(x=>x.d===dt),pd=by[dt]||0;
+    const st=g?(g.need>=.999?'<b style="color:var(--red)">Missed</b>':'<b style="color:#b36b00">Part paid, short '+inr(g.amt)+'</b>'):(pd>=inst*.999?'<b style="color:var(--green)">Paid</b>':'<span class="mute">Covered</span>');
+    rows.push(`<tr><td>${new Date(dt+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</td><td>${inr(inst)}</td><td>${pd?inr(pd):'-'}</td><td>${st}</td></tr>`)}
+  return W(`<h2 style="margin:14px 0 2px">${esc(c.name)}</h2><div class="mute">${LID(l)} \u00b7 Collector ${esc(nm(l.emp))}${c.phone?` \u00b7 <a href="tel:${esc(c.phone)}" style="font-weight:700">Call ${esc(c.phone)}</a>`:''}</div>
+  <div class="hero" style="margin-top:12px"><span>Missed as on ${missFd(d)}</span><b>${r.miss} day${r.miss>1?'s':''}</b><span>${inr(r.amt)} missed \u00b7 last paid ${r.last?missFd(r.last):'never'}</span></div>
+  <div class="stats"><div class="stat"><b>${inr(inst)}</b><span class="mute">Daily instalment</span></div><div class="stat"><b>${inr(paid(l))}</b><span class="mute">Paid so far</span></div></div>
+  <h2>Days not paid</h2><div class="card">${gapHtml(r)}</div>
+  <h2>Day by day (last ${rows.length} days)</h2><div class="card tbl"><table><tr><th>Date</th><th>Due</th><th>Paid</th><th>Status</th></tr>${rows.join('')}</table></div>
+  <button class="btn alt" style="margin-top:12px" onclick="H.missGo('${c.id}')">Open full customer</button>`)}
+function missHtml(){if(MS.lid)return missDetail();const d=MS.d,v=missRows(d).filter(r=>r.miss>=MS.min),G={};v.forEach(r=>(G[r.emp]=G[r.emp]||[]).push(r));
   const tot=v.reduce((s,r)=>s+r.amt,0),ids=Object.keys(G).sort((a,b)=>G[b].reduce((s,r)=>s+r.amt,0)-G[a].reduce((s,r)=>s+r.amt,0));
   const chips=[1,3,7,15].map(n=>`<span onclick="H.missMin(${n})" style="padding:7px 12px;border-radius:99px;font-size:13px;border:1px solid var(--soft);cursor:pointer;${MS.min===n?'background:var(--brand);color:#fff':'background:var(--card)'}">${n}+ day${n>1?'s':''}</span>`).join('');
-  const groups=ids.map(id=>{const a=G[id];return `<h2 style="margin:16px 0 6px">${esc(nm(id))} <span class="mute" style="font-size:13px;font-weight:600">${a.length} customer${a.length>1?'s':''} \u00b7 ${inr(a.reduce((s,r)=>s+r.amt,0))}</span></h2>`+a.map(r=>`<div class="card row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(r.c.name)}</b> <span class="mute">\u00b7 ${LID(r.l)}</span><div class="mute">Missed <b style="color:var(--red)">${r.miss} day${r.miss>1?'s':''}</b> \u00b7 last paid ${r.last?missFd(r.last):'never'}</div>${gapHtml(r)}</div><div style="text-align:right"><b>${inr(r.amt)}</b>${r.c.phone?`<div><a href="tel:${esc(r.c.phone)}" style="font-size:13px;font-weight:700">Call</a></div>`:''}</div></div>`).join('')}).join('');
+  const groups=ids.map(id=>{const a=G[id];return `<h2 style="margin:16px 0 6px">${esc(nm(id))} <span class="mute" style="font-size:13px;font-weight:600">${a.length} customer${a.length>1?'s':''} \u00b7 ${inr(a.reduce((s,r)=>s+r.amt,0))}</span></h2>`+a.map(r=>`<div class="card row" style="align-items:flex-start"><div style="flex:1;min-width:0"><button onclick="H.missOpen('${r.l.id}')" style="background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--brand);text-align:left;cursor:pointer;text-decoration:underline">${esc(r.c.name)}</button> <span class="mute">\u00b7 ${LID(r.l)}</span><div class="mute">Missed <b style="color:var(--red)">${r.miss} day${r.miss>1?'s':''}</b> \u00b7 last paid ${r.last?missFd(r.last):'never'}</div>${gapHtml(r)}</div><div style="text-align:right"><b>${inr(r.amt)}</b>${r.c.phone?`<div><a href="tel:${esc(r.c.phone)}" style="font-size:13px;font-weight:700">Call</a></div>`:''}</div></div>`).join('')}).join('');
   return `<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px))"><div style="max-width:560px;margin:0 auto"><div class="row"><b style="font-size:20px">Missed days</b><button class="btn sm" onclick="H.missClose()">Close</button></div>
   <div class="row" style="margin-top:10px"><button class="back" onclick="H.missD(-1)">\u2039 Prev</button><input type="date" value="${d}" max="${TODAY}" aria-label="Date" style="width:auto;height:44px" onchange="H.missSet(this.value)"><button class="back" onclick="H.missD(1)">Next \u203a</button></div>
   <div class="hero" style="margin-top:12px"><span>Behind on instalments \u00b7 ${missFd(d)}</span><b>${v.length} customer${v.length===1?'':'s'}</b><span>${inr(tot)} missed</span></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0">${chips}</div>${groups||'<div class="card mute" style="margin-top:12px">No one is behind on this date.</div>'}
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0">${chips}</div>${v.length?'<div class="mute" style="margin-top:10px">Tap a customer name to see the day-by-day details.</div>':''}${groups||'<div class="card mute" style="margin-top:12px">No one is behind on this date.</div>'}
   ${own()&&v.length?`<button class="btn" style="margin-top:16px" onclick="H.missPdf()">Download missed days report (PDF)</button>`:''}</div></div>`}
 const rcUrl=l=>(window.RECEIPT_BASE||new URL('receipt.html',location.href).href)+'?k='+l.qk;
 const inr=n=>'\u20b9'+Math.round(n).toLocaleString('en-IN');
@@ -356,20 +383,26 @@ const H=window.H={
     try{await signInWithEmailAndPassword(auth,p.includes('@')?p:p+'@collections.app',n)}catch(e){ERR='Phone number or PIN is wrong.';render()}},
   out(){LS.del('vmf_last');signOut(auth)},
   pfm(){UI.pfx=!UI.pfx;render()},
-  miss(){MS.d=TODAY;MS.min=1;H.missDraw()},
+  miss(){MS.d=TODAY;MS.min=1;MS.lid=null;H.missDraw()},
+  missOpen(id){MS.lid=id;H.missDraw();const o=$('pop').firstChild;if(o)o.scrollTop=0},
+  missBack(){MS.lid=null;H.missDraw()},
+  missGo(cid){H.missClose();H.tab('cust');H.c(cid)},
   missDraw(){$('pop').innerHTML=missHtml()},
   missClose(){$('pop').innerHTML=''},
   missD(n){const d=addDays(MS.d,n);if(d>TODAY)return;MS.d=d;H.missDraw()},
   missSet(v){if(!v||v>TODAY)return;MS.d=v;H.missDraw()},
   missMin(n){MS.min=n;H.missDraw()},
   missPdf(){const v=missRows(MS.d).filter(r=>r.miss>=MS.min).sort((a,b)=>nm(a.emp)<nm(b.emp)?-1:nm(a.emp)>nm(b.emp)?1:b.miss-a.miss);
+    const WD=21,dates=[];for(let i=WD-1;i>=0;i--)dates.push(addDays(MS.d,-i));
     const G={};v.forEach(r=>(G[r.emp]=G[r.emp]||[]).push(r));const ids=Object.keys(G).sort((a,b)=>nm(a)<nm(b)?-1:1);
     const sA=a=>a.reduce((t,r)=>t+r.amt,0),sD=a=>a.reduce((t,r)=>t+r.miss,0);
+    const mon=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{month:'short'});
+    const cell=(r,d)=>{const l=r.l;if(d<=l.disbursal||d>addDays(l.disbursal,100))return '<td class="mxn">\u2013</td>';const g=r.g.find(x=>x.d===d);return g?(g.need>=.999?'<td class="mxm">\u2717</td>':'<td class="mxh">\u00bd</td>'):'<td class="mxo">\u2713</td>'};
+    const mx=a=>`<table class="mx"><thead><tr><th>#</th><th class="l">Customer</th><th class="l">Loan ID</th>${dates.map(d=>`<th>${+d.slice(8)}<small>${mon(d)}</small></th>`).join('')}<th>Days missed</th><th>Amount missed</th></tr></thead><tbody>${a.map((r,i)=>`<tr><td>${i+1}</td><td class="l">${esc(r.c.name)}</td><td class="l">${LID(r.l)}</td>${dates.map(d=>cell(r,d)).join('')}<td class="r">${r.miss}</td><td class="r">${inr(r.amt)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="${3+WD}" class="r">Subtotal</td><td class="r">${sD(a)}</td><td class="r">${inr(sA(a))}</td></tr></tfoot></table>`;
     const kv=kpiTbl([['Customers behind',String(v.length)],['Total amount missed',inr(sA(v))],['Total days missed',String(sD(v))],['Report date',fmtD(MS.d)]]);
     const sm=ptbl(['Collector','Customers','Days missed','Amount missed'],ids.map(id=>[esc(nm(id)),String(G[id].length),String(sD(G[id])),inr(sA(G[id]))]),['l','r','r','r'],['Total',String(v.length),String(sD(v)),inr(sA(v))]);
-    const hd=['#','Customer','Phone','Loan ID','Days missed','Missed dates','Amount missed','Last paid'];
-    const sec=ids.map(id=>{const a=G[id];return `<h2 class="ph2">${esc(nm(id))}: ${a.length} customer${a.length>1?'s':''}</h2>`+ptbl(hd,a.map((r,i)=>[String(i+1),esc(r.c.name),esc(r.c.phone||''),LID(r.l),String(r.miss),esc(gapTxt(r.gaps||[])),inr(r.amt),r.last?missFd(r.last):'never']),['c','l','l','l','r','l','r','l'],['','','','',String(sD(a)),'Subtotal',inr(sA(a)),''])}).join('');
-    printDoc('Missed Days Report',missFd(MS.d),`<h2 class="ph2">Key figures</h2>${kv}<h2 class="ph2">Summary by collector</h2>${sm}${sec}`,'Missed-days-'+MS.d)},
+    const sec=ids.map(id=>`<h2 class="ph2">${esc(nm(id))}: ${G[id].length} customer${G[id].length>1?'s':''}</h2>${mx(G[id])}`).join('');
+    printDoc('Missed Days Register',missFd(MS.d)+' \u00b7 last '+WD+' days',`<div class="psub">\u2713 paid or covered \u00b7 \u2717 missed \u00b7 \u00bd part paid \u00b7 \u2013 not due</div>${kv}<h2 class="ph2">Summary by collector</h2>${sm}${sec}`,'Missed-days-'+MS.d,true)},
 
   maint(){UI.pfx=false;render();if(!own())return;MR.tab='del';MR.f='all';MR.sel.clear();MR.cf=false;MR.ed=null;MR.dl=false;H.mrDraw()},
   mrDraw(){const A=mrItems(),del=MR.tab==='del',n=MR.sel.size;
@@ -722,11 +755,11 @@ function splitP(ps,sfx){
   const ft=['Total',String(ps.length),inr(sum(ps))];
   return `<h2 class="ph2">By collector${f}</h2>${ptbl(['Collector','Entries','Amount'],er,['l','r','r'],ft)}<h2 class="ph2">By payment mode${f}</h2>${ptbl(['Mode','Entries','Amount'],mr,['l','r','r'],ft)}`;
 }
-function printDoc(title,sub,body,fname){
+function printDoc(title,sub,body,fname,land){
   const now=new Date().toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-  $('pr').innerHTML=`<img class="pban" src="banner.jpg" alt="Vetri Murugan Finance"><h1 class="pt1">${esc(title)}</h1><div class="psub">${esc(sub)}</div>${body}<div class="pft">Generated on ${now} by ${esc(disp(ME.name))}</div>`;
+  $('pr').innerHTML=`<img class="pban" src="banner.jpg" alt="Vetri Murugan Finance"><h1 class="pt1">${esc(title)}</h1><div class="psub">${esc(sub)}</div>${body}<div class="pft">Generated on ${now} by ${esc(disp(ME.name))}</div>`;$('pr').className=land?'land':'';
   const old=document.title;document.title=fname;
-  const done=()=>{document.title=old;$('pr').innerHTML='';window.removeEventListener('afterprint',done)};
+  const done=()=>{document.title=old;$('pr').innerHTML='';$('pr').className='';window.removeEventListener('afterprint',done)};
   window.addEventListener('afterprint',done);
   const im=$('pr').querySelector('img'),go=()=>setTimeout(()=>window.print(),200);
   if(im&&!im.complete){im.onload=go;im.onerror=go}else go();
