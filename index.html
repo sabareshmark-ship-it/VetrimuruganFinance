@@ -66,8 +66,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .banner{display:block;width:100%;height:auto;border-radius:18px;margin:12px 0 4px;box-shadow:var(--sh)}
 a{color:var(--brand);font-weight:700}
 textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
-.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;margin:12px 0}
-.seg button{flex:1;border:0;background:none;color:var(--mute);font:inherit;font-weight:700;padding:9px;border-radius:10px;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:3px;margin:12px 0}
+.seg button{flex:1 0 auto;border:0;background:none;color:var(--mute);font:inherit;font-weight:700;font-size:14px;padding:9px 8px;border-radius:10px;cursor:pointer}
 .seg button.on{background:var(--brand);color:var(--bi)}
 .proofs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .proof{background:var(--card);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
@@ -276,7 +276,7 @@ const PTYPES=['Aadhaar','PAN','Address proof','Photo','Other'];
 const BAN='<h1 class="sr">Vetri Murugan Finance</h1><img class="banner" src="banner.jpg" alt="Vetri Murugan Finance. Your growth, our commitment.">';
 const IC={dash:'\ud83d\udcc5',cust:'\ud83d\udc65',loans:'\ud83d\udcd2',add:'\u2795',reports:'\ud83d\udcca',team:'\ud83e\uddd1\u200d\ud83d\udcbc',cash:'\ud83d\udcb5',deleted:'\ud83d\uddd1\ufe0f'};
 let ME=null,ERR='',READY=false,dirty=false,U=[],PU=null;
-let DEL={customers:[],loans:[],payments:[],handovers:[]},DP=[];
+let DEL={customers:[],loans:[],payments:[],handovers:[],personal:[],reinvest:[]},DP=[];
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const IDLE=2*60*60*1000;let LAST=Date.now(),LOGIN=null,MIG=false,HOLD=0;
 const LID=l=>l&&l.loanNo?'L-'+String(l.loanNo).padStart(4,'0'):'\u2014';
@@ -301,7 +301,7 @@ async function migrateIds(){
     tx.set(cr,{n});
   })}catch(e){console.error(e);setTimeout(()=>{MIG=false},60000)}
 }
-let D={users:[],customers:[],loans:[],payments:[],proofs:[],handovers:[]};
+let D={users:[],customers:[],loans:[],payments:[],proofs:[],handovers:[],personal:[],reinvest:[]};
 let UI={tab:'dash',month:TODAY.slice(0,7),sel:TODAY,cust:null,sub:'loan',edit:false,view:null,pm:null,shown:null,fp:false,af:'all',sc:[],at:'',rs:null,rep:'sum',ir:'d',rd:TODAY,rw:TODAY,rc:null,filter:'All',pick:'',mode:'Cash',toast:''};
 
 const own=()=>ME&&ME.role==='owner';
@@ -345,7 +345,7 @@ function syncShares(){
   });
   if(own())DEL.loans.forEach(l=>{if(l.qk&&c[l.id]!=='del')deleteDoc(doc(db,'shares',l.qk)).then(()=>save(l.id,'del')).catch(()=>{})});
 }
-function R(){syncSoon();if(Date.now()<HOLD)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('app').contains(a)){dirty=true;return}render()}
+function R(){syncSoon();if(PA.open&&!PA.form)paDraw();if(Date.now()<HOLD)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('app').contains(a)){dirty=true;return}render()}
 $('app').addEventListener('focusout',()=>{if(dirty){dirty=false;setTimeout(render,400)}});
 window.addEventListener('online',render);window.addEventListener('offline',render);
 
@@ -407,9 +407,32 @@ function mpShell(){const E=emps(),dm=MP.m==='day';
   $('pop').innerHTML=`<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 30px"><div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">Employee map</b><button class="btn sm" onclick="H.mpClose()">Close</button></div><div style="display:flex;gap:8px;margin:12px 0"><button class="btn ${MP.m==='live'?'':'alt'}" style="margin:0" onclick="H.mpMode('live')">Live</button><button class="btn ${dm?'':'alt'}" style="margin:0" onclick="H.mpMode('day')">Collections</button></div>${dm?`<div class="row" style="gap:8px;margin-bottom:8px"><button class="back" onclick="H.mpDay(-1)">\u2039</button><input type="date" value="${MP.day}" max="${TODAY}" aria-label="Date" style="width:auto;flex:1;height:44px" onchange="H.mpDay(0,this.value)"><button class="back" onclick="H.mpDay(1)">\u203a</button></div>`:''}<select aria-label="Employee" style="height:44px;margin-bottom:10px" onchange="H.mpEmp(this.value)"><option value="all">All employees</option>${E.map(u=>`<option value="${u.id}"${MP.emp===u.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select><div id="mpv" style="position:relative;height:min(55vh,420px);background:#e4e8ee;border-radius:14px;overflow:hidden;touch-action:none;user-select:none"><div id="mpl" style="position:absolute;inset:0"></div><div style="position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px"><button class="btn sm" style="margin:0;width:38px" onclick="H.mpZ(1)">+</button><button class="btn sm" style="margin:0;width:38px" onclick="H.mpZ(-1)">\u2212</button><button class="btn sm" style="margin:0;width:38px" onclick="H.mpFit()">\u25ce</button></div><div style="position:absolute;left:6px;bottom:4px;font-size:10px;color:#333;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px">\u00a9 OpenStreetMap contributors</div></div><div id="mpi"></div></div></div>`;
   mpBind()}
 
+/* ---------- personal accounts + reinvestment ---------- */
+const pas=()=>D.personal||[],rns=()=>D.reinvest||[];
+const paFor=id=>{const a=pas().filter(x=>x.emp===id),g=sum(a.filter(x=>x.kind==='given')),p=sum(a.filter(x=>x.kind==='paid'));return{g,p,bal:g-p}};
+const PA={open:false,f:'all',form:null};
+const mLbl=m=>new Date(m+'-15T12:00:00').toLocaleDateString('en-IN',{month:'short',year:'numeric'});
+function reSum(){const A=rns(),by={};A.forEach(x=>{const m=x.date.slice(0,7);by[m]=(by[m]||0)+x.amount});return{tot:sum(A),rows:Object.keys(by).sort().reverse().slice(0,6).map(m=>[mLbl(m),inr(by[m])])}}
+function repRe(){
+  const A=rns().slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0)),tot=sum(A),tm=sum(A.filter(x=>x.date.slice(0,7)===TODAY.slice(0,7)));
+  const by={};A.forEach(x=>{const m=x.date.slice(0,7);by[m]=(by[m]||0)+x.amount});
+  const mr=Object.keys(by).sort().reverse().map(m=>`<tr><td>${mLbl(m)}</td><td>${inr(by[m])}</td></tr>`).join('');
+  const rows=A.slice(0,100).map((x,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div><b>${fmtD(x.date)}</b><div class="mute">${x.note?esc(x.note):'Reinvestment'}</div></div><div style="text-align:right"><b>${inr(x.amount)}</b>${own()?`<div><button class="btn sm alt" style="width:auto;margin:6px 0 0;color:var(--red)" onclick="H.reDel('${x.id}')">Delete</button></div>`:''}</div></div>`).join('');
+  return `<div class="hero"><span>Total reinvested</span><b>${inr(tot)}</b><span>This month ${inr(tm)}</span></div>${own()?'<button class="btn" style="margin-top:12px" onclick="H.reNew()">+ Add reinvestment</button>':''}<h2>By month</h2><div class="card tbl"><table><tr><th>Month</th><th>Reinvested</th></tr>${mr||'<tr><td colspan="2" class="mute">None yet</td></tr>'}</table></div><h2>Entries</h2><div class="card" style="padding:0 14px">${rows||'<div class="mute" style="padding:14px 0">No entries yet.</div>'}</div>${own()?'<button class="btn" style="margin-top:12px" onclick="H.rePdf()">Download reinvestment report (PDF)</button>':''}`}
+function paDraw(){
+  const me=!own(),E=me?[{id:ME.uid,name:ME.name}]:emps();
+  const bd=b=>b>0?`<span class="pill Overdue">To pay ${inr(b)}</span>`:b<0?`<span class="pill Closed">Extra ${inr(-b)}</span>`:'<span class="pill Active">Cleared</span>';
+  const tot=E.reduce((s,u)=>s+paFor(u.id).bal,0);
+  const cards=E.map(u=>{const x=paFor(u.id);return `<div class="card"><div class="row"><b>${esc(u.name)}</b>${bd(x.bal)}</div><div class="stats" style="margin-top:10px"><div><span class="mute">Amount given</span><br><b>${inr(x.g)}</b></div><div><span class="mute">Paid back</span><br><b>${inr(x.p)}</b></div></div>${own()?`<button class="btn sm" style="margin-top:10px" onclick="H.paNew('${u.id}')">Add entry</button>`:''}</div>`}).join('');
+  const rows=pas().filter(x=>PA.f==='all'||x.emp===PA.f).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0)).slice(0,100).map((x,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div>${me?'':`<b>${esc(nm(x.emp))}</b>`}<div class="mute">${fmtD(x.date)} \u00b7 ${x.kind==='given'?'Amount given':'Paid back'}${x.note?' \u00b7 '+esc(x.note):''}</div></div><div style="text-align:right"><b style="color:${x.kind==='given'?'var(--red)':'#2e7d32'}">${x.kind==='given'?'':'\u2212 '}${inr(x.amount)}</b>${own()?`<div><button class="btn sm alt" style="width:auto;margin:6px 0 0;color:var(--red)" onclick="H.paDel('${x.id}')">Delete</button></div>`:''}</div></div>`).join('');
+  const flt=!me&&E.length>1?`<select aria-label="Employee" style="width:auto;height:40px" onchange="H.paF(this.value)"><option value="all">All employees</option>${E.map(u=>`<option value="${u.id}"${PA.f===u.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select>`:'';
+  const fu=PA.form?E.find(u=>u.id===PA.form):null;
+  const frm=fu?`<div class="ov" style="z-index:40"><div class="card" style="width:100%;max-width:380px"><b>Entry for ${esc(fu.name)}</b><label style="margin-top:12px">Balance to pay now</label><input value="${inr(Math.max(0,paFor(fu.id).bal))}" readonly disabled style="font-weight:700"><label for="pk">Type</label><select id="pk"><option value="given">Amount given to employee</option><option value="paid">Paid back by employee</option></select><label for="pa">Amount</label><input id="pa" type="number" inputmode="decimal" placeholder="Enter amount"><label for="pd">Date</label><input id="pd" type="date" value="${TODAY}" max="${TODAY}"><label for="pn">Note (optional)</label><input id="pn" maxlength="60"><button class="btn" style="margin-top:14px" onclick="H.paSave('${fu.id}')">Save</button><button class="btn alt" style="margin-top:8px" onclick="H.paNo()">Cancel</button></div></div>`:'';
+  $('pop').innerHTML=`<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 40px"><div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">${me?'My personal account':'Personal accounts'}</b><button class="btn sm" onclick="H.paClose()">Close</button></div><div class="hero" style="margin-top:12px"><span>${me?'You have to pay personally':'Employees have to pay personally'}</span><b>${inr(Math.max(0,tot))}</b><span>${me?(tot>0?'Amount given to you, not yet paid back':'Nothing to pay'):E.length+(E.length===1?' employee':' employees')}</span></div><div style="margin-top:12px">${cards||'<div class="card mute">No employees yet.</div>'}</div><div class="row" style="margin-top:20px"><h2 style="margin:0">Entries</h2>${flt}</div><div class="card" style="padding:0 14px;margin-top:8px">${rows||'<div class="mute" style="padding:14px 0">No entries yet.</div>'}</div></div></div>${frm}`}
+
 /* ---------- auth + data ---------- */
 onAuthStateChanged(auth,async u=>{
-  U.forEach(f=>f());U=[];ME=null;stopLocSvc();if(PU){PU();PU=null}ST={};DEL={customers:[],loans:[],payments:[],handovers:[]};DP=[];D={users:[],customers:[],loans:[],payments:[],proofs:[],handovers:[]};
+  U.forEach(f=>f());U=[];ME=null;stopLocSvc();if(PU){PU();PU=null}ST={};DEL={customers:[],loans:[],payments:[],handovers:[],personal:[],reinvest:[]};DP=[];D={users:[],customers:[],loans:[],payments:[],proofs:[],handovers:[],personal:[],reinvest:[]};
   if(u){
     try{
       {const last=+LS.get('vmf_last')||0;if(last&&Date.now()-last>IDLE){ERR='You were logged out after 2 hours of inactivity. Please log in again.';LS.del('vmf_last');await signOut(auth);return}}
@@ -430,7 +453,7 @@ onAuthStateChanged(auth,async u=>{
 function sub(){PL=false;startLocSvc();
   const o=own()||spec(),ow=own(),w=(n,f)=>o?collection(db,n):query(collection(db,n),where(f,'==',ME.uid));
   const L=(n,f)=>U.push(onSnapshot(w(n,f==='lemp'?'lemp':'emp'),{includeMetadataChanges:true},s=>{const a=s.docs.map(d=>({id:d.id,...d.data(),_p:d.metadata.hasPendingWrites}));D[n]=a.filter(x=>!x.deleted);if(ow)DEL[n]=a.filter(x=>x.deleted);if(ow&&n==='loans'){migrateIds();ensureKeys()}if(n==='payments')PL=true;R()},e=>console.error(e)));
-  L('customers','emp');L('loans','emp');L('payments','lemp');if(!spec())L('handovers','emp');
+  L('customers','emp');L('loans','emp');L('payments','lemp');if(!spec())L('handovers','emp');if(own())L('personal','emp');if(own()||spec())L('reinvest','emp');
   if(o)U.push(onSnapshot(collection(db,'users'),s=>{D.users=s.docs.map(d=>({id:d.id,...d.data()}));R()}));
   if(ow)U.push(onSnapshot(doc(db,'meta','settings'),s=>{ST=s.exists()?s.data():{};R()},e=>console.error(e)));
   if(ow)U.push(onSnapshot(query(collection(db,'proofs'),where('deleted','==',true)),s=>{DP=s.docs.map(d=>({id:d.id,...d.data()}));R()},e=>console.error(e)));
@@ -474,6 +497,28 @@ const H=window.H={
   mpSel(i){if(Date.now()-MP.mvd<300)return;MP.sel=i;const p=MP.pins[i];if(p){MP.lat=p.lat;MP.lng=p.lng;if(MP.z<15)MP.z=15}mpDraw();mpInfo()},
   locNotice(){UI.pfx=false;render();$('pop').innerHTML=`<div class="ov" style="z-index:30"><div class="card" style="width:100%;max-width:380px"><b>Location sharing</b><div class="mute" style="margin:8px 0 12px">While you use this app, management can see your location, and each payment you save records where it was collected. Tap Allow, then allow location when your phone asks.</div><button class="btn" onclick="H.locOn()">Allow</button><button class="btn alt" style="margin-top:8px" onclick="H.popNo()">Not now</button></div></div>`},
   locOn(){LS.set('vmf_loc_ok','1');H.popNo();locBegin();flash('Location sharing is on')},
+  pa(){UI.pfx=false;render();if(!own())return;PA.open=true;PA.f='all';PA.form=null;paDraw()},
+  paClose(){PA.open=false;PA.form=null;$('pop').innerHTML=''},
+  paF(v){PA.f=v;paDraw()},
+  paNew(id){if(!own())return;PA.form=id;paDraw()},
+  paNo(){PA.form=null;paDraw()},
+  paSave(id){const a=Math.round(+$('pa').value*100)/100,d=$('pd').value,k=$('pk').value,n=($('pn').value||'').trim();
+    if(!(a>0))return flash('Enter the amount');if(!d||d>TODAY)return flash('Pick today or an earlier date');
+    setDoc(doc(collection(db,'personal')),{emp:id,kind:k,amount:a,date:d,note:n,by:ME.uid,ts:Date.now()}).then(()=>flash('Saved')).catch(()=>flash('Could not save'));PA.form=null;paDraw()},
+  paDel(id){if(!own())return;const x=D.personal.find(y=>y.id===id);if(!x)return;
+    const r=prompt('Delete this entry of '+inr(x.amount)+' for '+nm(x.emp)+'?\nIt moves to the Deleted tab and can be restored.\n\nType a reason (optional), then tap OK:');if(r===null)return;
+    updateDoc(doc(db,'personal',id),{deleted:true,deletedAt:Date.now(),deletedBy:ME.uid,deletedByName:ME.name,reason:r.trim()}).then(()=>flash('Entry moved to Deleted')).catch(()=>flash('Could not delete'))},
+  paRestore(id){if(!own())return;updateDoc(doc(db,'personal',id),{deleted:false,restoredAt:Date.now()}).then(()=>flash('Entry restored')).catch(()=>flash('Could not restore'))},
+  reNew(){if(!own())return;$('pop').innerHTML=`<div class="ov" style="z-index:30"><div class="card" style="width:100%;max-width:380px"><b>Add reinvestment</b><label for="ra" style="margin-top:12px">Amount</label><input id="ra" type="number" inputmode="decimal" placeholder="Enter amount"><label for="rd">Date</label><input id="rd" type="date" value="${TODAY}" max="${TODAY}"><label for="rn">Note (optional)</label><input id="rn" maxlength="80" placeholder="e.g. New loans"><button class="btn" style="margin-top:14px" onclick="H.reSave()">Save</button><button class="btn alt" style="margin-top:8px" onclick="H.popNo()">Cancel</button></div></div>`},
+  reSave(){const a=Math.round(+$('ra').value*100)/100,d=$('rd').value,n=($('rn').value||'').trim();
+    if(!(a>0))return flash('Enter the amount');if(!d||d>TODAY)return flash('Pick today or an earlier date');
+    setDoc(doc(collection(db,'reinvest')),{amount:a,date:d,note:n,by:ME.uid,ts:Date.now()}).then(()=>flash('Saved')).catch(()=>flash('Could not save'));H.popNo()},
+  reDel(id){if(!own())return;const x=D.reinvest.find(y=>y.id===id);if(!x)return;
+    const r=prompt('Delete this reinvestment of '+inr(x.amount)+' ('+x.date+')?\nIt moves to the Deleted tab and can be restored.\n\nType a reason (optional), then tap OK:');if(r===null)return;
+    updateDoc(doc(db,'reinvest',id),{deleted:true,deletedAt:Date.now(),deletedBy:ME.uid,deletedByName:ME.name,reason:r.trim()}).then(()=>flash('Entry moved to Deleted')).catch(()=>flash('Could not delete'))},
+  reRestore(id){if(!own())return;updateDoc(doc(db,'reinvest',id),{deleted:false,restoredAt:Date.now()}).then(()=>flash('Entry restored')).catch(()=>flash('Could not restore'))},
+  rePdf(){const A=rns().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0)),tot=sum(A),by={};A.forEach(x=>{const m=x.date.slice(0,7);by[m]=(by[m]||0)+x.amount});const ms=Object.keys(by).sort();
+    printDoc('Reinvestment Report','As on '+fmtD(TODAY),kpiTbl([['Total reinvested',inr(tot)],['Entries',String(A.length)],['This month',inr(sum(A.filter(x=>x.date.slice(0,7)===TODAY.slice(0,7))))]])+`<h2 class="ph2">By month</h2>${ptbl(['Month','Reinvested'],ms.map(m=>[mLbl(m),inr(by[m])]),['l','r'],['Total',inr(tot)])}<h2 class="ph2">All entries</h2>${ptbl(['#','Date','Note','Amount'],A.map((x,i)=>[String(i+1),fmtD(x.date),esc(x.note||''),inr(x.amount)]),['c','l','l','r'],['','','Total',inr(tot)])}`,'Reinvestment-report-'+TODAY)},
   maint(){UI.pfx=false;render();if(!own())return;MR.tab='del';MR.f='all';MR.sel.clear();MR.cf=false;MR.ed=null;MR.dl=false;H.mrDraw()},
   mrDraw(){const A=mrItems(),del=MR.tab==='del',n=MR.sel.size;
     $('pop').innerHTML=`<div class="mr"><div class="mrw"><div class="mrh"><div><b>Maintenance room</b><div class="mrb">Private tools for management</div></div><button class="btn sm" onclick="H.mrClose()">Close</button></div><div class="mrt"><button class="${del?'on':''}" onclick="H.mrTab('del')">Deleted entries${A.length?' ('+A.length+')':''}</button><button class="${MR.tab==='emp'?'on':''}" onclick="H.mrTab('emp')">Employees</button><button class="${MR.tab==='set'?'on':''}" onclick="H.mrTab('set')">Settings</button></div>${del?mrDelBody(A):MR.tab==='set'?mrSetBody():mrEmpBody()}</div></div>${del?`<div class="mrbar"><button class="btn alt" onclick="H.mrAll()">Select all</button><button class="btn alt" onclick="H.mrNone()">Clear</button><button class="btn dng" style="flex:1.4" ${n?'':'disabled'} onclick="H.mrAsk()">${n?'Delete ('+n+')':'Delete'}</button></div>`:''}${MR.cf?`<div class="ov" style="z-index:40"><div class="card" style="width:100%;max-width:380px"><b style="color:var(--red,#c62828)">Delete ${n} entr${n>1?'ies':'y'} permanently?</b><div class="mute" style="margin:8px 0 12px">A backup file downloads first. This cannot be undone. Related entries (like a customer's loans) are removed only if you selected them. Enter your management PIN to confirm.</div><input id="mpin" type="password" inputmode="numeric" maxlength="6" placeholder="Your management PIN"><button class="btn dng" style="margin-top:12px" onclick="H.mrYes()">Delete permanently</button><button class="btn alt" style="margin-top:8px" onclick="H.mrNo()">Cancel</button></div></div>`:''}${MR.ed?mrSheet():''}`},
@@ -880,6 +925,7 @@ function pdfSum(){
    +`<h2 class="ph2">Monthly market summary</h2>${ptbl(['Month','Lent out','Collected','Balance in market (month end)'],mrows,['l','r','r','r'],['Total (6 months)',inr(MK.lent.reduce((a,b)=>a+b,0)),inr(MK.coll.reduce((a,b)=>a+b,0)),''])}`
    +`<h2 class="ph2">Loan status</h2>${ptbl(['Status','Loans','Total to collect','Collected','Balance'],st,['l','r','r','r','r'],['Total',String(ls.length),inr(tc),inr(col),inr(Math.max(0,tc-col))])}`
    +`<h2 class="ph2">Overdue loans</h2>${ptbl(['#','Loan ID','Customer','Phone','Due date','Overdue by','Collector','Balance'],orows,['c','l','l','l','l','r','l','r'],orows.length?['','','','','','','Total',inr(odT)]:null)}`
+   +`<h2 class="ph2">Reinvestment</h2>${ptbl(['Month','Reinvested'],reSum().rows,['l','r'],['Total (all time)',inr(reSum().tot)])}`
    +splitP(D.payments,' (all time)');
   printDoc('Overall Summary Report','As on '+fmtD(TODAY),body,'Summary-report-'+TODAY);
 }
@@ -955,12 +1001,13 @@ function repWeek(){
 }
 function reports(){
   const b=(k,t)=>`<button class="${UI.rep===k?'on':''}" onclick="H.set('rep','${k}')">${t}</button>`;
-  return `<h2 style="margin-top:0">Reports</h2><div class="seg">${b('sum','Summary')}${b('day','Daily')}${b('week','Weekly')}${b('ins','Insights')}<button onclick="H.miss()">Missed</button></div>`+(UI.rep==='day'?repDay():UI.rep==='week'?repWeek():UI.rep==='ins'?repIns():repSummary());
+  return `<h2 style="margin-top:0">Reports</h2><div class="seg">${b('sum','Summary')}${b('day','Daily')}${b('week','Weekly')}${b('ins','Insights')}${b('re','Reinvest')}<button onclick="H.miss()">Missed</button></div>`+(UI.rep==='re'?repRe():UI.rep==='day'?repDay():UI.rep==='week'?repWeek():UI.rep==='ins'?repIns():repSummary());
 }
 async function commitAll(ops){for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(o=>b.update(o[0],o[1]));await b.commit()}}
 const hvs=()=>D.handovers||[];
 const hvFor=id=>{const col=sum(D.payments.filter(p=>p.emp===id)),rec=sum(hvs().filter(h=>h.emp===id));return{col,rec,pend:col-rec,tc:sum(D.payments.filter(p=>p.emp===id&&p.date===TODAY)),tr:sum(hvs().filter(h=>h.emp===id&&h.date===TODAY))}};
 function cashTab(){
+  if(!(own()||spec())){const x=hvFor(ME.uid),q=Math.max(0,x.pend);return `<h2 style="margin-top:0">Handover</h2><div class="hero" style="margin-top:8px"><span>Amount to settle to management</span><b>${inr(q)}</b><span>${q>0?'Please hand this over to management':'Nothing pending'}</span></div>`}
   const me=!(own()||spec()),E=me?[{id:ME.uid,name:ME.name}]:emps();
   const RS=E.map(u=>({u,...hvFor(u.id)})),tp=RS.reduce((s,x)=>s+x.pend,0);
   const bdg=q=>q>0?`<span class="pill Overdue">Pending ${inr(q)}</span>`:q<0?`<span class="pill Closed">Extra ${inr(-q)}</span>`:'<span class="pill Active">Settled</span>';
@@ -980,8 +1027,10 @@ function deletedTab(){
     return `<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="pill Closed">Customer</span></div><div class="mute">${ls.length} loan(s) \u00b7 ${ps.length} payment(s), ${inr(sum(ps))} collected</div>${meta(c)}${rb('restoreCust',c.id,'Restore customer')}</div>`}).join('');
   const pays=DEL.payments.filter(p=>!p.via).sort((a,b)=>b.deletedAt-a.deletedAt).map(p=>`<div class="card"><div class="row"><b>${inr(p.amount)} \u00b7 ${esc(cust(p.cid).name)}</b><span class="pill Closed">Payment</span></div><div class="mute">${p.date} ${p.time} \u00b7 ${p.mode} \u00b7 by ${esc(nm(p.emp))}</div>${meta(p)}${rb('restorePay',p.id,'Restore payment')}</div>`).join('');
   const hvl=DEL.handovers.slice().sort((a,b)=>b.deletedAt-a.deletedAt).map(h=>`<div class="card"><div class="row"><b>${inr(h.amount)} \u00b7 ${esc(nm(h.emp))}</b><span class="pill Closed">Received</span></div><div class="mute">${h.date} ${esc(h.time||'')} \u00b7 ${esc(h.mode)}${h.note?' \u00b7 '+esc(h.note):''}</div>${meta(h)}${rb('restoreHv',h.id,'Restore entry')}</div>`).join('');
+  const pal=DEL.personal.slice().sort((a,b)=>b.deletedAt-a.deletedAt).map(x=>`<div class="card"><div class="row"><b>${inr(x.amount)} \u00b7 ${esc(nm(x.emp))}</b><span class="pill Closed">Personal</span></div><div class="mute">${x.date} \u00b7 ${x.kind==='given'?'Amount given':'Paid back'}${x.note?' \u00b7 '+esc(x.note):''}</div>${meta(x)}${rb('paRestore',x.id,'Restore entry')}</div>`).join('');
+  const ril=DEL.reinvest.slice().sort((a,b)=>b.deletedAt-a.deletedAt).map(x=>`<div class="card"><div class="row"><b>${inr(x.amount)} \u00b7 Reinvestment</b><span class="pill Closed">Reinvest</span></div><div class="mute">${x.date}${x.note?' \u00b7 '+esc(x.note):''}</div>${meta(x)}${rb('reRestore',x.id,'Restore entry')}</div>`).join('');
   const prs=DP.filter(p=>!p.via).sort((a,b)=>b.deletedAt-a.deletedAt).map(p=>`<div class="card"><div class="row"><b>${esc(p.type)} \u00b7 ${esc(cust(p.cid).name)}</b><span class="pill Closed">Document</span></div><img src="${esc(p.data)}" alt="${esc(p.type)}" style="width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin-top:8px">${meta(p)}${rb('restoreProof',p.id,'Restore document')}</div>`).join('');
-    return '<h2 style="margin-top:0">Deleted entries</h2><div class="mute">Deleted items are kept here with who deleted them and when. Employees cannot delete anything.</div>'+((cs+pays+hvl+prs)||'<div class="card mute" style="margin-top:12px">Nothing has been deleted.</div>');
+    return '<h2 style="margin-top:0">Deleted entries</h2><div class="mute">Deleted items are kept here with who deleted them and when. Employees cannot delete anything.</div>'+((cs+pays+hvl+pal+ril+prs)||'<div class="card mute" style="margin-top:12px">Nothing has been deleted.</div>');
 }
 function subProofs(id){
   if(PU){PU();PU=null}D.proofs=[];
@@ -1015,7 +1064,7 @@ function loginView(){return `${BAN}<div class="card"><h2 style="margin-top:0">Lo
 
 function head(){
   const pc=D.payments.filter(p=>p._p).length;
-  return `${BAN}<header><div><b>${esc(disp(ME.name))}</b> <span class="mute">\u00b7 ${ME.role==='owner'?'Management':ME.role==='spectator'?'View only':'Employee'}</span></div><div class="pfm"><button class="btn sm" onclick="H.pfm()">${esc(disp(ME.name||'?').trim().charAt(0).toUpperCase())} &#9662;</button>${UI.pfx?`<div class="pmenu">${own()?'<button onclick="H.maint()">Maintenance room</button><button onclick="H.map()">Employee map</button>':''}${ME.role==='employee'&&locOk()?`<div class="mute" style="padding:12px 16px">Location sharing: ${LOCERR?'Blocked in phone settings':LOCI?'On':'Off'}</div>${LOCI?'':'<button onclick="H.locNotice()">Turn on location sharing</button>'}`:''}<button onclick="H.out()">Log out</button></div>`:''}</div></header>`
+  return `${BAN}<header><div><b>${esc(disp(ME.name))}</b> <span class="mute">\u00b7 ${ME.role==='owner'?'Management':ME.role==='spectator'?'View only':'Employee'}</span></div><div class="pfm"><button class="btn sm" onclick="H.pfm()">${esc(disp(ME.name||'?').trim().charAt(0).toUpperCase())} &#9662;</button>${UI.pfx?`<div class="pmenu">${own()?'<button onclick="H.maint()">Maintenance room</button><button onclick="H.map()">Employee map</button><button onclick="H.pa()">Personal accounts</button>':''}${ME.role==='employee'&&locOk()?`<div class="mute" style="padding:12px 16px">Location sharing: ${LOCERR?'Blocked in phone settings':LOCI?'On':'Off'}</div>${LOCI?'':'<button onclick="H.locNotice()">Turn on location sharing</button>'}`:''}<button onclick="H.out()">Log out</button></div>`:''}</div></header>`
    +(!navigator.onLine?`<div class="bar">You are offline. Payments are saved on this phone and sync later.</div>`:'')
    +(pc?`<div class="bar">${pc} payment${pc>1?'s':''} pending sync</div>`:'');
 }
@@ -1108,9 +1157,11 @@ function repSummary(){
   const er=ids.map(id=>{const a=D.payments.filter(p=>p.emp===id),t=a.filter(p=>p.date===TODAY);return `<tr><td>${esc(nm(id))}</td><td>${t.length}</td><td>${inr(sum(t))}</td><td>${inr(sum(a))}</td></tr>`}).join('');
   const mr=MODES.map(m=>`<tr><td>${m}</td><td>${inr(sum(D.payments.filter(p=>p.mode===m)))}</td></tr>`).join('');
   const or=ls.filter(l=>status(l)==='Overdue').map(l=>`<tr><td>${esc(cust(l.cid).name)}</td><td>${inr(l.amount-paid(l))}</td><td>${diff(TODAY,due(l))} days</td></tr>`).join('');
-  return `<div class="stats"><div class="stat"><b>${inr(lent)}</b><span class="mute">Cash lent out</span></div><div class="stat"><b>${inr(tc)}</b><span class="mute">Total to collect</span></div><div class="stat"><b>${inr(tc-lent)}</b><span class="mute">Interest earned</span></div><div class="stat"><b>${inr(sum(D.payments))}</b><span class="mute">Collected so far</span></div><div class="stat red"><b>${inr(pend)}</b><span class="mute">Pending on open loans</span></div></div>
+  const RE=reSum(),rr=RE.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  return `<div class="stats"><div class="stat"><b>${inr(lent)}</b><span class="mute">Cash lent out</span></div><div class="stat"><b>${inr(tc)}</b><span class="mute">Total to collect</span></div><div class="stat"><b>${inr(tc-lent)}</b><span class="mute">Interest earned</span></div><div class="stat"><b>${inr(sum(D.payments))}</b><span class="mute">Collected so far</span></div><div class="stat red"><b>${inr(pend)}</b><span class="mute">Pending on open loans</span></div><div class="stat"><b>${inr(RE.tot)}</b><span class="mute">Reinvested</span></div></div>
   <h2>By collector</h2><div class="card tbl"><table><tr><th>Name</th><th>Today</th><th>Today \u20b9</th><th>All time</th></tr>${er}</table></div>
   <h2>By mode</h2><div class="card tbl"><table><tr><th>Mode</th><th>Collected</th></tr>${mr}</table></div>
+  <h2>Reinvestment</h2><div class="card tbl"><table><tr><th>Month</th><th>Reinvested</th></tr>${rr||'<tr><td colspan="2" class="mute">None yet</td></tr>'}<tr><td><b>Total</b></td><td><b>${inr(RE.tot)}</b></td></tr></table></div>
   <h2>Overdue</h2><div class="card tbl"><table><tr><th>Customer</th><th>Balance</th><th>Overdue by</th></tr>${or||'<tr><td colspan="3" class="mute">None</td></tr>'}</table></div>
   ${own()?`<button class="btn" onclick="H.pdf('sum')">Download summary report (PDF)</button>`:''}`;
 }
