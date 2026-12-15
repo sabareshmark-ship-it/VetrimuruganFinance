@@ -525,6 +525,7 @@ onAuthStateChanged(auth,async u=>{
   READY=true;render();
 });
 function sub(){PL=false;startLocSvc();sendLoginNotice();subNotices();
+  if(ME.role==='employee')U.push(onSnapshot(query(collection(db,'payments'),where('emp','==',ME.uid)),s=>{D.mypay=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted);R()},e=>console.error(e)));
   const o=own()||spec(),ow=own(),w=(n,f)=>o?collection(db,n):query(collection(db,n),where(f,'==',ME.uid));
   const L=(n,f)=>U.push(onSnapshot(w(n,f==='lemp'?'lemp':'emp'),{includeMetadataChanges:true},s=>{const a=s.docs.map(d=>({id:d.id,...d.data(),_p:d.metadata.hasPendingWrites}));D[n]=a.filter(x=>!x.deleted);if(ow)DEL[n]=a.filter(x=>x.deleted);if(ow&&n==='loans'){migrateIds();ensureKeys()}if(n==='payments')PL=true;R()},e=>console.error(e)));
   L('customers','emp');L('loans','emp');L('payments','lemp');if(!spec())L('handovers','emp');if(own())L('personal','emp');if(!spec())L('hvadds','emp');if(own()||spec())L('reinvest','emp');
@@ -1097,7 +1098,8 @@ const hvs=()=>D.handovers||[];
 const hvAdds=()=>D.hvadds||[];
 const hvCell=(l,v)=>`<div><span class="mute" style="font-size:11px">${l}</span><br><b>${v}</b></div>`;
 const hvGrid=(prev,lbl,amt,bal)=>`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;background:var(--soft);border-radius:10px;padding:8px 10px">${hvCell('Previous',prev!=null?inr(prev):'\u2014')}${hvCell(lbl,inr(amt))}${hvCell('Balance',bal!=null?inr(bal):'\u2014')}</div>`;
-const hvFor=id=>{const col=sum(D.payments.filter(p=>p.emp===id)),add=sum(hvAdds().filter(h=>h.emp===id)),rec=sum(hvs().filter(h=>h.emp===id));return{col,add,rec,pend:col+add-rec,tc:sum(D.payments.filter(p=>p.emp===id&&p.date===TODAY)),tr:sum(hvs().filter(h=>h.emp===id&&h.date===TODAY))}};
+const HP=()=>(own()||spec())?D.payments:(D.mypay||[]);
+const hvFor=id=>{const col=sum(HP().filter(p=>p.emp===id)),add=sum(hvAdds().filter(h=>h.emp===id)),rec=sum(hvs().filter(h=>h.emp===id));return{col,add,rec,pend:col+add-rec,tc:sum(HP().filter(p=>p.emp===id&&p.date===TODAY)),tr:sum(hvs().filter(h=>h.emp===id&&h.date===TODAY))}};
 function cashTab(){
   if(!(own()||spec())){const x=hvFor(ME.uid),q=Math.max(0,x.pend);return `<h2 style="margin-top:0">Handover</h2><div class="hero" style="margin-top:8px"><span>Amount to settle to management</span><b>${inr(q)}</b><span>${q>0?'Please hand this over to management':'Nothing pending'}</span></div>`}
   const me=!(own()||spec()),E=me?[{id:ME.uid,name:ME.name}]:emps();
