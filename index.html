@@ -16,7 +16,14 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system
 .wrap{max-width:640px;margin:0 auto;padding:0 14px}
 header{display:flex;justify-content:space-between;align-items:center;padding:18px 0 10px;gap:8px}
 .pfm{position:relative}.pmenu{position:absolute;right:0;top:100%;margin-top:6px;background:var(--card);border:1px solid var(--soft);border-radius:12px;box-shadow:var(--sh);min-width:190px;z-index:8;overflow:hidden}.pmenu button{display:block;width:100%;text-align:left;padding:13px 16px;background:none;border:0;border-bottom:1px solid var(--soft);font:inherit;font-size:15px;color:inherit;cursor:pointer}.pmenu button:last-child{border-bottom:0}
-.mpk{position:absolute;transform:translate(-50%,-50%);min-width:26px;height:26px;border-radius:13px;color:#fff;font:700 12px/26px system-ui;text-align:center;padding:0 7px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer}.mpk.on{outline:3px solid #ffbf00;z-index:2}.mpk.st{position:static;transform:none;flex:none}
+.nbadge{background:#c62828;color:#fff;border-radius:99px;font-size:10px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.mpk{position:absolute;left:0;top:0;transform:translate(-50%,-50%);min-width:26px;height:26px;border-radius:13px;color:#fff;font:700 12px/26px system-ui;text-align:center;padding:0 7px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer}.mpk.on{outline:3px solid #ffbf00;z-index:2}.mpk.st{position:static;transform:none;flex:none}
+#mpv{position:relative;height:min(55vh,420px);background:#e4e8ee;border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#mpz,#mpl{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
+#mpt img{position:absolute;width:256px;height:256px;max-width:none;opacity:0;transition:opacity .25s;pointer-events:none;user-select:none}
+.mpw{position:absolute;width:0;height:0;z-index:3;transition:left 1.2s linear,top 1.2s linear}
+.mpa{position:absolute;left:0;top:0;border-radius:50%;border:1px solid;transform:translate(-50%,-50%);pointer-events:none}
+.mpk.fr{animation:mpp 1.6s infinite}@keyframes mpp{0%{box-shadow:0 0 0 0 rgba(46,125,50,.55)}100%{box-shadow:0 0 0 14px rgba(46,125,50,0)}}
 .mr{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 120px}.mrw{max-width:560px;margin:0 auto}
 .mrh{display:flex;justify-content:space-between;align-items:center;gap:8px}.mrh b{font-size:20px}
 .mrt{display:flex;gap:4px;background:var(--card);border:1px solid var(--soft);border-radius:14px;padding:4px;margin:12px 0}.mrt button{flex:1;border:0;background:none;padding:11px 6px;border-radius:10px;font:inherit;font-weight:700;color:inherit;cursor:pointer}.mrt button.on{background:var(--brand);color:#fff}
@@ -189,7 +196,7 @@ const $=id=>document.getElementById(id);
 const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');
 document.addEventListener('click',e=>{if(UI.pfx&&!e.target.closest('.pfm')){UI.pfx=false;render()}});
 const MR={tab:'del',f:'all',sel:new Set(),cf:false,ed:null,dl:false};
-let ST={};const delOn=k=>ST[k]!==false,hvDelOn=()=>delOn('hvDelete');
+let ST={};const delOn=k=>(k==='paDelete'||k==='reDelete'||k==='haDelete')?ST[k]===true:ST[k]!==false,hvDelOn=()=>delOn('hvDelete');
 const sec=()=>getAuth(getApps().find(a=>a.name==='sec')||initializeApp(cfg,'sec'));
 async function ownerOk(pin){try{const u=auth.currentUser;await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pin));return true}catch(e){return false}}
 function mrItems(){const o=[];
@@ -204,7 +211,7 @@ function mrDelBody(A){const T=['all','Customer','Loan','Payment','Handover','Pro
   const rows=v.map(i=>`<label class="mri"><input type="checkbox" data-k="${i.col}:${i.id}" ${MR.sel.has(i.col+':'+i.id)?'checked':''} onchange="H.mrT(this.dataset.k)"><div><div class="mra"><span class="tg">${i.t}</span>${esc(i.a)}</div><div class="mrb">${esc(i.b)}</div><div class="mrb">Deleted ${i.d.deletedAt?new Date(i.d.deletedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''} by ${esc(disp(i.d.deletedByName||'?'))}${i.d.reason?' \u00b7 '+esc(i.d.reason):''}</div></div></label>`).join('');
   return `<div class="mute" style="margin-bottom:8px">Tick entries and delete them for good. A backup file downloads first.</div><div class="mrc">${chips}</div>`+(v.length?`<div class="card" style="padding:0 14px">${rows}</div>`:'<div class="card mute" style="text-align:center;padding:28px">No deleted entries.</div>')}
 function mrSetBody(){
-  const I=[['hvDelete','Received entries','Handover tab, Received entries'],['custDelete','Customer','Customer details, Delete this customer'],['payDelete','Payment entries','Loan details, Payment history'],['docDelete','Documents','Customer documents viewer']];
+  const I=[['hvDelete','Received entries','Handover tab, Received entries'],['custDelete','Customer','Customer details, Delete this customer'],['payDelete','Payment entries','Loan details, Payment history'],['docDelete','Documents','Customer documents viewer'],['paDelete','Personal account entries','Personal accounts, Entries'],['reDelete','Reinvestment entries','Reports, Reinvest'],['haDelete','Handover added amounts','Personal accounts, Handover']];
   const cards=I.map(([k,t,w])=>{const on=delOn(k);return `<div class="card" style="margin-bottom:10px"><div class="row"><div><b>${t}</b><div class="mute" style="margin-top:2px">${w}</div></div><span class="pill ${on?'Active':'Closed'}">${on?'On':'Off'}</span></div><button class="btn sm ${on?'alt':''}" style="margin-top:10px" onclick="H.mrDelSet('${k}',${on?'false':'true'})">${on?'Turn off delete button':'Turn on delete button'}</button></div>`}).join('');
   return `<div class="mute" style="margin-bottom:10px">Choose where the Delete button shows. When off, it is hidden for everyone, including you. Entries already deleted stay in the Deleted tab and can still be restored.</div>${cards}`}
 function mrEmpBody(){const L=D.users.filter(u=>(u.role==='employee'||u.role==='spectator')&&!u.deleted);
@@ -276,12 +283,12 @@ const PTYPES=['Aadhaar','PAN','Address proof','Photo','Other'];
 const BAN='<h1 class="sr">Vetri Murugan Finance</h1><img class="banner" src="banner.jpg" alt="Vetri Murugan Finance. Your growth, our commitment.">';
 const IC={dash:'\ud83d\udcc5',cust:'\ud83d\udc65',loans:'\ud83d\udcd2',add:'\u2795',reports:'\ud83d\udcca',team:'\ud83e\uddd1\u200d\ud83d\udcbc',cash:'\ud83d\udcb5',deleted:'\ud83d\uddd1\ufe0f'};
 let ME=null,ERR='',READY=false,dirty=false,U=[],PU=null;
-let DEL={customers:[],loans:[],payments:[],handovers:[],personal:[],reinvest:[]},DP=[];
+let DEL={customers:[],loans:[],payments:[],handovers:[],personal:[],reinvest:[],hvadds:[]},DP=[];
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const IDLE=2*60*60*1000;let LAST=Date.now(),LOGIN=null,MIG=false,HOLD=0;
+const IDLE=30*60*1000;let LAST=Date.now(),LOGIN=null,MIG=false,HOLD=0;
 const LID=l=>l&&l.loanNo?'L-'+String(l.loanNo).padStart(4,'0'):'\u2014';
 const lidOf=id=>LID(D.loans.find(x=>x.id===id)||DEL.loans.find(x=>x.id===id));
-function idleOut(){ERR='You were logged out after 2 hours of inactivity. Please log in again.';LS.del('vmf_last');signOut(auth)}
+function idleOut(){ERR='You were logged out after 30 minutes of inactivity. Please log in again.';LS.del('vmf_last');signOut(auth)}
 function touch(ev){
   if(!ME)return;const n=Date.now();TODAY=iso(new Date());
   if(n-LAST>IDLE){if(ev&&ev.stopPropagation){ev.stopPropagation();ev.preventDefault&&ev.preventDefault()}idleOut();return}
@@ -301,7 +308,7 @@ async function migrateIds(){
     tx.set(cr,{n});
   })}catch(e){console.error(e);setTimeout(()=>{MIG=false},60000)}
 }
-let D={users:[],customers:[],loans:[],payments:[],proofs:[],handovers:[],personal:[],reinvest:[]};
+let D={users:[],customers:[],loans:[],payments:[],proofs:[],handovers:[],personal:[],reinvest:[],hvadds:[]};
 let UI={tab:'dash',month:TODAY.slice(0,7),sel:TODAY,cust:null,sub:'loan',edit:false,view:null,pm:null,shown:null,fp:false,af:'all',sc:[],at:'',rs:null,rep:'sum',ir:'d',rd:TODAY,rw:TODAY,rc:null,filter:'All',pick:'',mode:'Cash',toast:''};
 
 const own=()=>ME&&ME.role==='owner';
@@ -345,97 +352,164 @@ function syncShares(){
   });
   if(own())DEL.loans.forEach(l=>{if(l.qk&&c[l.id]!=='del')deleteDoc(doc(db,'shares',l.qk)).then(()=>save(l.id,'del')).catch(()=>{})});
 }
-function R(){syncSoon();if(PA.open&&!PA.form)paDraw();if(Date.now()<HOLD)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('app').contains(a)){dirty=true;return}render()}
+function R(){syncSoon();if(PA.open&&!PA.form&&!PA.ha)paDraw();if(Date.now()<HOLD)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('app').contains(a)){dirty=true;return}render()}
 $('app').addEventListener('focusout',()=>{if(dirty){dirty=false;setTimeout(render,400)}});
 window.addEventListener('online',render);window.addEventListener('offline',render);
 
 /* ---------- location sharing + employee map ---------- */
 const locOk=()=>'geolocation' in navigator;
-let LOCI=0,LOCP=null,LOCERR=0;
+let LOCI=0,LOCP=null,LOCERR=0,LOCW=null,LOCT=0,LIVEU=0,LIVEI=0;
 const locFix=p=>({lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy||0),ts:Date.now()});
+const locWrite=()=>{if(!LOCP||!ME)return;LOCT=Date.now();setDoc(doc(db,'locations',ME.uid),{uid:ME.uid,name:ME.name,lat:LOCP.lat,lng:LOCP.lng,acc:LOCP.acc,ts:LOCP.ts}).catch(()=>{})};
 function locPoll(){if(document.hidden||!ME||ME.role!=='employee'||!locOk())return;
-  navigator.geolocation.getCurrentPosition(p=>{LOCERR=0;LOCP=locFix(p);setDoc(doc(db,'locations',ME.uid),{uid:ME.uid,name:ME.name,...LOCP}).catch(()=>{})},e=>{if(e&&e.code===1)LOCERR=1},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
-function locBegin(){if(LOCI)return;LOCI=setInterval(locPoll,180000);locPoll()}
+  navigator.geolocation.getCurrentPosition(p=>{LOCERR=0;LOCP=locFix(p);locWrite()},e=>{if(e&&e.code===1)LOCERR=1},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
+function locFast(on){
+  if(on&&LOCW===null&&locOk()){LOCW=navigator.geolocation.watchPosition(p=>{LOCERR=0;const f=locFix(p);if(f.acc>150&&Date.now()-LOCT<30000)return;LOCP=f;if(Date.now()-LOCT>=6000)locWrite()},e=>{if(e&&e.code===1)LOCERR=1},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}
+  else if(!on&&LOCW!==null){navigator.geolocation.clearWatch(LOCW);LOCW=null}}
+function locBegin(){if(LOCI)return;LOCI=setInterval(locPoll,180000);locPoll();
+  U.push(onSnapshot(doc(db,'meta','livemap'),s=>{LIVEU=s.exists()?(s.data().until||0):0;locFast(LIVEU>Date.now())},()=>{}));
+  LIVEI=setInterval(()=>locFast(LIVEU>Date.now()),10000)}
 function startLocSvc(){if(!ME||ME.role!=='employee'||!locOk())return;if(LS.get('vmf_loc_ok'))locBegin();else H.locNotice()}
-function stopLocSvc(){clearInterval(LOCI);LOCI=0;LOCP=null;LOCERR=0}
+function stopLocSvc(){clearInterval(LOCI);clearInterval(LIVEI);LOCI=0;LIVEI=0;locFast(false);LOCP=null;LOCERR=0;LIVEU=0}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LOCI)locPoll()});
 function locPay(pid,day){if(!LOCI)return;const w=q=>setDoc(doc(db,'paylocs',pid),{emp:ME.uid,day,lat:q.lat,lng:q.lng,acc:q.acc,ts:Date.now()}).catch(()=>{});
   if(LOCP&&Date.now()-LOCP.ts<90000)return w(LOCP);
   navigator.geolocation.getCurrentPosition(p=>w(locFix(p)),()=>{if(LOCP&&Date.now()-LOCP.ts<1800000)w(LOCP)},{enableHighAccuracy:true,timeout:8000,maximumAge:60000})}
-const MP={m:'live',day:'',emp:'all',pins:[],sel:-1,lat:20.59,lng:78.96,z:5,live:[],un:null,miss:0,busy:false,dx:0,dy:0,mvd:0};
-const mpW=z=>Math.pow(2,z)*256,mpX=(g,z)=>(g+180)/360*mpW(z);
+const MP={m:'live',day:'',emp:'all',pins:[],sel:-1,z:5,cx:0,cy:0,ox:0,oy:0,w:360,h:320,live:[],un:null,miss:0,busy:false,els:{},tiles:{},fol:'',li:0,mvd:0,zt:0,raf:0,ga:0};
+const mpW=z=>256*Math.pow(2,z),mpX=(g,z)=>(g+180)/360*mpW(z);
 const mpY=(a,z)=>{const s=Math.sin(a*Math.PI/180);return(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*mpW(z)};
 const mpLng=(x,z)=>x/mpW(z)*360-180;
 const mpLat=(y,z)=>{const n=Math.PI-2*Math.PI*y/mpW(z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)))};
 const mpPal=['#1565c0','#2e7d32','#ef6c00','#6a1b9a','#c62828','#00838f'];
 const mpCol=id=>mpPal[Math.max(0,emps().findIndex(u=>u.id===id))%mpPal.length];
-const mpAgo=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'Just now':m<60?m+' min ago':Math.round(m/60)+' hr ago'};
-function mpFit(){const v=$('mpv'),w=v?v.clientWidth:360,hh=v?v.clientHeight:320,P=MP.pins;
-  if(!P.length){MP.lat=20.59;MP.lng=78.96;MP.z=5;return}
-  if(P.length===1){MP.lat=P[0].lat;MP.lng=P[0].lng;MP.z=16;return}
-  const la=P.map(p=>p.lat),ln=P.map(p=>p.lng),a=Math.min(...la),b=Math.max(...la),c=Math.min(...ln),d=Math.max(...ln);
-  MP.lat=(a+b)/2;MP.lng=(c+d)/2;
-  for(let z=17;z>=3;z--){if(Math.abs(mpX(d,z)-mpX(c,z))<w-90&&Math.abs(mpY(a,z)-mpY(b,z))<hh-90){MP.z=z;return}}MP.z=3}
-function mpDraw(){const v=$('mpv');if(!v)return;const w=v.clientWidth,hh=v.clientHeight,z=MP.z,cx=mpX(MP.lng,z),cy=mpY(MP.lat,z),n=Math.pow(2,z);
-  const x0=Math.floor((cx-w/2)/256),x1=Math.floor((cx+w/2)/256),y0=Math.max(0,Math.floor((cy-hh/2)/256)),y1=Math.min(n-1,Math.floor((cy+hh/2)/256));let t='';
-  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const tx=((x%n)+n)%n;t+=`<img draggable="false" alt="" onerror="this.style.display='none'" src="https://tile.openstreetmap.org/${z}/${tx}/${y}.png" style="position:absolute;left:${Math.round(x*256-cx+w/2)}px;top:${Math.round(y*256-cy+hh/2)}px;width:256px;height:256px;max-width:none">`}
-  const m=MP.pins.map((p,i)=>`<div class="mpk${i===MP.sel?' on':''}" onclick="H.mpSel(${i})" style="left:${Math.round(mpX(p.lng,z)-cx+w/2)}px;top:${Math.round(mpY(p.lat,z)-cy+hh/2)}px;background:${p.c}">${esc(p.k)}</div>`).join('');
-  $('mpl').innerHTML=t+m;$('mpl').style.transform=''}
-function mpBind(){const v=$('mpv');let sx=0,sy=0,dr=0,mv=0;
-  v.onpointerdown=e=>{dr=1;mv=0;sx=e.clientX;sy=e.clientY;MP.dx=MP.dy=0};
-  v.onpointermove=e=>{if(!dr)return;MP.dx=e.clientX-sx;MP.dy=e.clientY-sy;if(Math.abs(MP.dx)+Math.abs(MP.dy)>5)mv=1;if(mv)$('mpl').style.transform=`translate(${MP.dx}px,${MP.dy}px)`};
-  v.onpointerup=v.onpointercancel=v.onpointerleave=()=>{if(!dr)return;dr=0;if(mv){const z=MP.z;MP.lng=mpLng(mpX(MP.lng,z)-MP.dx,z);MP.lat=Math.max(-80,Math.min(80,mpLat(mpY(MP.lat,z)-MP.dy,z)));MP.mvd=Date.now();MP.dx=MP.dy=0;mpDraw()}};
-  v.onwheel=e=>{e.preventDefault();H.mpZ(e.deltaY<0?1:-1)}}
+const mpAgo=t=>{const s=Math.round((Date.now()-t)/1000);return s<45?'Live now':s<3600?Math.max(1,Math.round(s/60))+' min ago':Math.round(s/3600)+' hr ago'};
+const mpLive=on=>setDoc(doc(db,'meta','livemap'),{until:on?Date.now()+120000:0,by:ME.uid}).catch(()=>{});
+function mpSize(){const v=$('mpv');if(v){MP.w=v.clientWidth||360;MP.h=v.clientHeight||320}}
+function mpPlace(){const l=$('mpl');if(l)l.style.transform=`translate3d(${MP.w/2-(MP.cx-MP.ox)}px,${MP.h/2-(MP.cy-MP.oy)}px,0)`}
+function mpCenter(lat,lng){MP.cx=mpX(lng,MP.z);MP.cy=mpY(lat,MP.z)}
+function mpTiles(){const t=$('mpt');if(!t)return;const z=MP.z,n=Math.pow(2,z),x0=Math.floor((MP.cx-MP.w/2)/256)-1,x1=Math.floor((MP.cx+MP.w/2)/256)+1,y0=Math.max(0,Math.floor((MP.cy-MP.h/2)/256)-1),y1=Math.min(n-1,Math.floor((MP.cy+MP.h/2)/256)+1);
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=z+'/'+x+'/'+y;if(MP.tiles[k])continue;const im=new Image();im.draggable=false;im.alt='';
+    im.style.left=Math.round(x*256-MP.ox)+'px';im.style.top=Math.round(y*256-MP.oy)+'px';im.onload=()=>{im.style.opacity=1};im.src='https://tile.openstreetmap.org/'+z+'/'+(((x%n)+n)%n)+'/'+y+'.png';t.appendChild(im);MP.tiles[k]=im}
+  const ks=Object.keys(MP.tiles);if(ks.length>260)ks.forEach(k=>{const p=k.split('/').map(Number);if(p[0]!==z||p[1]<x0-2||p[1]>x1+2||p[2]<y0-2||p[2]>y1+2){MP.tiles[k].remove();delete MP.tiles[k]}})}
+function mpMarkers(anim){const m=$('mpm');if(!m)return;const z=MP.z,ids={};
+  MP.pins.forEach((p,i)=>{ids[p.id]=1;let el=MP.els[p.id];
+    if(!el){el=document.createElement('div');el.className='mpw';el.innerHTML='<div class="mpa"></div><div class="mpk"></div>';el.onclick=()=>H.mpSel(MP.pins.findIndex(q=>q.id===p.id));m.appendChild(el);MP.els[p.id]=el;anim=false}
+    if(!anim)el.style.transition='none';
+    el.style.left=Math.round(mpX(p.lng,z)-MP.ox)+'px';el.style.top=Math.round(mpY(p.lat,z)-MP.oy)+'px';
+    if(!anim){el.offsetWidth;el.style.transition=''}
+    const k=el.lastChild,a=el.firstChild;k.textContent=p.k;k.style.background=p.c;k.className='mpk'+(i===MP.sel?' on':'')+(p.fr?' fr':'');
+    const mpp=156543.03*Math.cos(p.lat*Math.PI/180)/Math.pow(2,z),d=Math.min(400,Math.max(0,2*(p.acc||0)/mpp));a.style.width=a.style.height=d+'px';a.style.display=d>14?'block':'none';a.style.borderColor=p.c;a.style.background=p.c+'26'});
+  Object.keys(MP.els).forEach(id=>{if(!ids[id]){MP.els[id].remove();delete MP.els[id]}})}
+function mpRebuild(){const t=$('mpt');if(!t)return;mpSize();MP.ox=MP.cx;MP.oy=MP.cy;t.innerHTML='';MP.tiles={};mpPlace();mpTiles();mpMarkers(false)}
+function mpFit(){mpSize();const P=MP.pins,w=MP.w,hh=MP.h;
+  if(!P.length){MP.z=5;mpCenter(20.59,78.96)}
+  else if(P.length===1){MP.z=16;mpCenter(P[0].lat,P[0].lng)}
+  else{const la=P.map(p=>p.lat),ln=P.map(p=>p.lng),a=Math.min(...la),b=Math.max(...la),c=Math.min(...ln),d=Math.max(...ln);let zz=3;
+    for(let z=17;z>=3;z--){if(Math.abs(mpX(d,z)-mpX(c,z))<w-90&&Math.abs(mpY(a,z)-mpY(b,z))<hh-90){zz=z;break}}
+    MP.z=zz;mpCenter((a+b)/2,(c+d)/2)}
+  mpRebuild()}
+function mpGlide(lat,lng,ms){cancelAnimationFrame(MP.ga);const x0=MP.cx,y0=MP.cy,x1=mpX(lng,MP.z),y1=mpY(lat,MP.z),t0=performance.now();ms=ms||600;
+  const f=t=>{const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);MP.cx=x0+(x1-x0)*e;MP.cy=y0+(y1-y0)*e;mpPlace();mpTiles();if(k<1)MP.ga=requestAnimationFrame(f)};MP.ga=requestAnimationFrame(f)}
+function mpZoomBy(dz,px,py,s0){
+  const z2=Math.max(2,Math.min(18,MP.z+dz));dz=z2-MP.z;const zl=$('mpz');if(!zl||MP.zt)return;
+  px=px==null?MP.w/2:px;py=py==null?MP.h/2:py;cancelAnimationFrame(MP.ga);
+  if(!dz){zl.style.transition='transform .2s ease-out';zl.style.transform='none';return}
+  MP.zt=1;zl.style.transformOrigin=px+'px '+py+'px';
+  if(s0){zl.style.transition='none';zl.style.transform='scale('+s0+')';zl.offsetWidth}
+  zl.style.transition='transform .22s ease-out';zl.style.transform='scale('+Math.pow(2,dz)+')';
+  setTimeout(()=>{const k=Math.pow(2,dz),fx=MP.cx+(px-MP.w/2),fy=MP.cy+(py-MP.h/2);MP.z=z2;MP.cx=fx*k-(px-MP.w/2);MP.cy=fy*k-(py-MP.h/2);
+    zl.style.transition='none';zl.style.transform='none';mpRebuild();MP.zt=0},235)}
+function mpBind(){const v=$('mpv'),P={};let vx=0,vy=0,lt=0,d0=0,sc=1,mv=0,fx=0,fy=0;
+  const rel=e=>{const r=v.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  const inertia=()=>{const t0=performance.now();let last=t0;const f=t=>{const dt=Math.min(40,t-last);last=t;MP.cx-=vx*dt;MP.cy-=vy*dt;vx*=Math.pow(0.93,dt/16);vy*=Math.pow(0.93,dt/16);mpPlace();mpTiles();if(Math.abs(vx)+Math.abs(vy)>0.02)MP.raf=requestAnimationFrame(f)};MP.raf=requestAnimationFrame(f)};
+  v.onpointerdown=e=>{if(e.target.closest('button'))return;cancelAnimationFrame(MP.raf);cancelAnimationFrame(MP.ga);P[e.pointerId]=rel(e);mv=0;vx=vy=0;lt=performance.now();
+    const ks=Object.keys(P);if(ks.length===2){const a=P[ks[0]],b=P[ks[1]];d0=Math.hypot(a[0]-b[0],a[1]-b[1])||1;sc=1;fx=(a[0]+b[0])/2;fy=(a[1]+b[1])/2}};
+  window.addEventListener('pointermove',e=>{if(!P[e.pointerId]||!$('mpv'))return;const p=rel(e),o=P[e.pointerId],ks=Object.keys(P);
+    if(ks.length===1&&!MP.zt){const dx=p[0]-o[0],dy=p[1]-o[1];if(!mv&&Math.abs(dx)+Math.abs(dy)<4)return;mv=1;MP.fol='';const now=performance.now(),dt=Math.max(1,now-lt);lt=now;vx=0.6*vx+0.4*(-dx/dt);vy=0.6*vy+0.4*(-dy/dt);MP.cx-=dx;MP.cy-=dy;P[e.pointerId]=p;mpPlace();if(!MP.raf2){MP.raf2=requestAnimationFrame(()=>{MP.raf2=0;mpTiles()})}}
+    else if(ks.length===2){P[e.pointerId]=p;const a=P[ks[0]],b=P[ks[1]],d=Math.hypot(a[0]-b[0],a[1]-b[1]);sc=Math.max(0.5,Math.min(4,d/d0));mv=1;const zl=$('mpz');zl.style.transition='none';zl.style.transformOrigin=fx+'px '+fy+'px';zl.style.transform='scale('+sc+')'}});
+  const up=e=>{if(!P[e.pointerId])return;const n=Object.keys(P).length;delete P[e.pointerId];
+    if(n===2){const dz=Math.round(Math.log2(sc));Object.keys(P).forEach(k=>delete P[k]);MP.mvd=Date.now();if(dz||sc!==1)mpZoomBy(dz,fx,fy,sc);return}
+    if(mv){MP.mvd=Date.now();if(performance.now()-lt<80&&Math.abs(vx)+Math.abs(vy)>0.05)inertia()}};
+  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+  let wt=0;v.onwheel=e=>{e.preventDefault();const n=Date.now();if(n-wt<260)return;wt=n;const p=rel(e);mpZoomBy(e.deltaY<0?1:-1,p[0],p[1])};
+  v.ondblclick=e=>{const p=rel(e);mpZoomBy(1,p[0],p[1])}}
 function mpInfo(){const el=$('mpi');if(!el)return;const P=MP.pins;let s='';
   if(MP.busy)s='<div class="mute" style="margin-top:12px">Loading\u2026</div>';
-  else s=`<div class="mute" style="margin:12px 2px 6px">${P.length?(MP.m==='live'?P.length+(P.length>1?' employees':' employee')+' on the map':P.length+(P.length>1?' collections':' collection')+' with location'):(MP.m==='live'?'No location received yet.':'No collections with location on this date.')}${MP.m==='day'&&MP.miss?' \u00b7 '+MP.miss+' without location':''}</div>`+P.map((p,i)=>`<div class="card row" style="cursor:pointer;${i===MP.sel?'outline:2px solid var(--brand)':''}" onclick="H.mpSel(${i})"><div style="display:flex;gap:10px;align-items:center"><span class="mpk st" style="background:${p.c}">${esc(p.k)}</span><div><b>${esc(p.t)}</b><div class="mute">${esc(p.s)}</div></div></div></div>`).join('');
+  else{const fr=P.some(p=>p.fr);s=`<div class="mute" style="margin:12px 2px 6px">${P.length?(MP.m==='live'?(fr?'<span style="color:#2e7d32;font-weight:700">\u25cf Live</span> \u00b7 ':'')+P.length+(P.length>1?' employees':' employee')+' on the map':P.length+(P.length>1?' collections':' collection')+' with location'):(MP.m==='live'?'No location received yet.':'No collections with location on this date.')}${MP.m==='day'&&MP.miss?' \u00b7 '+MP.miss+' without location':''}</div>`+P.map((p,i)=>`<div class="card row" style="cursor:pointer;${i===MP.sel?'outline:2px solid var(--brand)':''}" onclick="H.mpSel(${i})"><div style="display:flex;gap:10px;align-items:center"><span class="mpk st${p.fr?' fr':''}" style="background:${p.c}">${esc(p.k)}</span><div><b>${esc(p.t)}</b><div class="mute">${esc(p.s)}</div></div></div></div>`).join('')}
   el.innerHTML=s}
 function mpRefresh(fit){
-  if(MP.m==='live'){const E=emps();MP.pins=MP.live.filter(l=>(MP.emp==='all'||l.id===MP.emp)&&E.some(u=>u.id===l.id)).map(l=>({lat:l.lat,lng:l.lng,acc:l.acc,k:String(nm(l.id)||'?').charAt(0).toUpperCase(),c:Date.now()-l.ts>2700000?'#8a94a6':mpCol(l.id),t:nm(l.id),s:mpAgo(l.ts)+' \u00b7 \u00b1'+l.acc+' m'}))}
-  if(fit)mpFit();mpDraw();mpInfo()}
-async function mpLoad(){MP.sel=-1;
-  if(MP.m==='live'){if(!MP.un)MP.un=onSnapshot(collection(db,'locations'),s=>{MP.live=s.docs.map(d=>({id:d.id,...d.data()}));mpRefresh(MP.pins.length===0)});mpRefresh(true);return}
-  if(MP.un){MP.un();MP.un=null}
+  if(MP.m==='live'){const E=emps();MP.pins=MP.live.filter(l=>(MP.emp==='all'||l.id===MP.emp)&&E.some(u=>u.id===l.id)).map(l=>({id:l.id,lat:l.lat,lng:l.lng,acc:l.acc,k:String(nm(l.id)||'?').charAt(0).toUpperCase(),c:Date.now()-l.ts>2700000?'#8a94a6':mpCol(l.id),fr:Date.now()-l.ts<45000,t:nm(l.id),s:mpAgo(l.ts)+' \u00b7 \u00b1'+l.acc+' m'}))}
+  if(fit)mpFit();else mpMarkers(true);mpInfo();
+  if(MP.fol){const p=MP.pins.find(q=>q.id===MP.fol);if(p)mpGlide(p.lat,p.lng,900)}}
+async function mpLoad(){MP.sel=-1;MP.fol='';
+  if(MP.m==='live'){if(!MP.un)MP.un=onSnapshot(collection(db,'locations'),s=>{MP.live=s.docs.map(d=>({id:d.id,...d.data()}));mpRefresh(MP.pins.length===0)});
+    mpLive(true);clearInterval(MP.li);MP.li=setInterval(()=>mpLive(true),50000);mpRefresh(true);return}
+  if(MP.un){MP.un();MP.un=null}clearInterval(MP.li);mpLive(false);
   MP.busy=true;mpInfo();
   try{const s=await getDocs(query(collection(db,'paylocs'),where('day','==',MP.day))),E=emps(),pl={};s.docs.forEach(d=>pl[d.id]=d.data());
     const ps=D.payments.filter(p=>p.date===MP.day&&E.some(u=>u.id===p.emp)&&(MP.emp==='all'||p.emp===MP.emp)).sort((a,b)=>(a.time||'')<(b.time||'')?-1:1);
     MP.pins=[];MP.miss=0;
-    ps.forEach(p=>{const l=pl[p.id];if(!l){MP.miss++;return}MP.pins.push({lat:l.lat,lng:l.lng,acc:l.acc,k:String(MP.pins.length+1),c:mpCol(p.emp),t:inr(p.amount)+' \u00b7 '+cust(p.cid).name,s:(p.time||'')+' \u00b7 '+nm(p.emp)+' \u00b7 '+lidOf(p.lid)})})
+    ps.forEach(p=>{const l=pl[p.id];if(!l){MP.miss++;return}MP.pins.push({id:'p'+p.id,lat:l.lat,lng:l.lng,acc:l.acc,k:String(MP.pins.length+1),c:mpCol(p.emp),fr:false,t:inr(p.amount)+' \u00b7 '+cust(p.cid).name,s:(p.time||'')+' \u00b7 '+nm(p.emp)+' \u00b7 '+lidOf(p.lid)})})
   }catch(e){MP.pins=[];flash('Could not load locations')}
   MP.busy=false;mpRefresh(true)}
-function mpShell(){const E=emps(),dm=MP.m==='day';
-  $('pop').innerHTML=`<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 30px"><div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">Employee map</b><button class="btn sm" onclick="H.mpClose()">Close</button></div><div style="display:flex;gap:8px;margin:12px 0"><button class="btn ${MP.m==='live'?'':'alt'}" style="margin:0" onclick="H.mpMode('live')">Live</button><button class="btn ${dm?'':'alt'}" style="margin:0" onclick="H.mpMode('day')">Collections</button></div>${dm?`<div class="row" style="gap:8px;margin-bottom:8px"><button class="back" onclick="H.mpDay(-1)">\u2039</button><input type="date" value="${MP.day}" max="${TODAY}" aria-label="Date" style="width:auto;flex:1;height:44px" onchange="H.mpDay(0,this.value)"><button class="back" onclick="H.mpDay(1)">\u203a</button></div>`:''}<select aria-label="Employee" style="height:44px;margin-bottom:10px" onchange="H.mpEmp(this.value)"><option value="all">All employees</option>${E.map(u=>`<option value="${u.id}"${MP.emp===u.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select><div id="mpv" style="position:relative;height:min(55vh,420px);background:#e4e8ee;border-radius:14px;overflow:hidden;touch-action:none;user-select:none"><div id="mpl" style="position:absolute;inset:0"></div><div style="position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px"><button class="btn sm" style="margin:0;width:38px" onclick="H.mpZ(1)">+</button><button class="btn sm" style="margin:0;width:38px" onclick="H.mpZ(-1)">\u2212</button><button class="btn sm" style="margin:0;width:38px" onclick="H.mpFit()">\u25ce</button></div><div style="position:absolute;left:6px;bottom:4px;font-size:10px;color:#333;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px">\u00a9 OpenStreetMap contributors</div></div><div id="mpi"></div></div></div>`;
+function mpShell(){const E=emps(),dm=MP.m==='day';MP.els={};MP.tiles={};
+  $('pop').innerHTML=`<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 30px"><div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">Employee map</b><button class="btn sm" onclick="H.mpClose()">Close</button></div><div style="display:flex;gap:8px;margin:12px 0"><button class="btn ${MP.m==='live'?'':'alt'}" style="margin:0" onclick="H.mpMode('live')">Live</button><button class="btn ${dm?'':'alt'}" style="margin:0" onclick="H.mpMode('day')">Collections</button></div>${dm?`<div class="row" style="gap:8px;margin-bottom:8px"><button class="back" onclick="H.mpDay(-1)">\u2039</button><input type="date" value="${MP.day}" max="${TODAY}" aria-label="Date" style="width:auto;flex:1;height:44px" onchange="H.mpDay(0,this.value)"><button class="back" onclick="H.mpDay(1)">\u203a</button></div>`:''}<select aria-label="Employee" style="height:44px;margin-bottom:10px" onchange="H.mpEmp(this.value)"><option value="all">All employees</option>${E.map(u=>`<option value="${u.id}"${MP.emp===u.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select><div id="mpv"><div id="mpz"><div id="mpl"><div id="mpt"></div><div id="mpm"></div></div></div><div style="position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:5"><button class="btn sm" style="margin:0;width:38px" onclick="H.mpZ(1)">+</button><button class="btn sm" style="margin:0;width:38px" onclick="H.mpZ(-1)">\u2212</button><button class="btn sm" style="margin:0;width:38px" onclick="H.mpFit()">\u25ce</button></div><div style="position:absolute;left:6px;bottom:4px;font-size:10px;color:#333;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px;z-index:5">\u00a9 OpenStreetMap contributors</div></div><div id="mpi"></div></div></div>`;
   mpBind()}
-
 /* ---------- personal accounts + reinvestment ---------- */
 const pas=()=>D.personal||[],rns=()=>D.reinvest||[];
 const paFor=id=>{const a=pas().filter(x=>x.emp===id),g=sum(a.filter(x=>x.kind==='given')),p=sum(a.filter(x=>x.kind==='paid'));return{g,p,bal:g-p}};
-const PA={open:false,f:'all',form:null};
+const PA={open:false,f:'all',form:null,ha:null,t:'acc'};
 const mLbl=m=>new Date(m+'-15T12:00:00').toLocaleDateString('en-IN',{month:'short',year:'numeric'});
 function reSum(){const A=rns(),by={};A.forEach(x=>{const m=x.date.slice(0,7);by[m]=(by[m]||0)+x.amount});return{tot:sum(A),rows:Object.keys(by).sort().reverse().slice(0,6).map(m=>[mLbl(m),inr(by[m])])}}
 function repRe(){
   const A=rns().slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0)),tot=sum(A),tm=sum(A.filter(x=>x.date.slice(0,7)===TODAY.slice(0,7)));
   const by={};A.forEach(x=>{const m=x.date.slice(0,7);by[m]=(by[m]||0)+x.amount});
   const mr=Object.keys(by).sort().reverse().map(m=>`<tr><td>${mLbl(m)}</td><td>${inr(by[m])}</td></tr>`).join('');
-  const rows=A.slice(0,100).map((x,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div><b>${fmtD(x.date)}</b><div class="mute">${x.note?esc(x.note):'Reinvestment'}</div></div><div style="text-align:right"><b>${inr(x.amount)}</b>${own()?`<div><button class="btn sm alt" style="width:auto;margin:6px 0 0;color:var(--red)" onclick="H.reDel('${x.id}')">Delete</button></div>`:''}</div></div>`).join('');
+  const rows=A.slice(0,100).map((x,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div><b>${fmtD(x.date)}</b><div class="mute">${x.note?esc(x.note):'Reinvestment'}</div></div><div style="text-align:right"><b>${inr(x.amount)}</b>${own()&&delOn('reDelete')?`<div><button class="btn sm alt" style="width:auto;margin:6px 0 0;color:var(--red)" onclick="H.reDel('${x.id}')">Delete</button></div>`:''}</div></div>`).join('');
   return `<div class="hero"><span>Total reinvested</span><b>${inr(tot)}</b><span>This month ${inr(tm)}</span></div>${own()?'<button class="btn" style="margin-top:12px" onclick="H.reNew()">+ Add reinvestment</button>':''}<h2>By month</h2><div class="card tbl"><table><tr><th>Month</th><th>Reinvested</th></tr>${mr||'<tr><td colspan="2" class="mute">None yet</td></tr>'}</table></div><h2>Entries</h2><div class="card" style="padding:0 14px">${rows||'<div class="mute" style="padding:14px 0">No entries yet.</div>'}</div>${own()?'<button class="btn" style="margin-top:12px" onclick="H.rePdf()">Download reinvestment report (PDF)</button>':''}`}
 function paDraw(){
-  const me=!own(),E=me?[{id:ME.uid,name:ME.name}]:emps();
-  const bd=b=>b>0?`<span class="pill Overdue">To pay ${inr(b)}</span>`:b<0?`<span class="pill Closed">Extra ${inr(-b)}</span>`:'<span class="pill Active">Cleared</span>';
-  const tot=E.reduce((s,u)=>s+paFor(u.id).bal,0);
-  const cards=E.map(u=>{const x=paFor(u.id);return `<div class="card"><div class="row"><b>${esc(u.name)}</b>${bd(x.bal)}</div><div class="stats" style="margin-top:10px"><div><span class="mute">Amount given</span><br><b>${inr(x.g)}</b></div><div><span class="mute">Paid back</span><br><b>${inr(x.p)}</b></div></div>${own()?`<button class="btn sm" style="margin-top:10px" onclick="H.paNew('${u.id}')">Add entry</button>`:''}</div>`}).join('');
-  const rows=pas().filter(x=>PA.f==='all'||x.emp===PA.f).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0)).slice(0,100).map((x,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div>${me?'':`<b>${esc(nm(x.emp))}</b>`}<div class="mute">${fmtD(x.date)} \u00b7 ${x.kind==='given'?'Amount given':'Paid back'}${x.note?' \u00b7 '+esc(x.note):''}</div></div><div style="text-align:right"><b style="color:${x.kind==='given'?'var(--red)':'#2e7d32'}">${x.kind==='given'?'':'\u2212 '}${inr(x.amount)}</b>${own()?`<div><button class="btn sm alt" style="width:auto;margin:6px 0 0;color:var(--red)" onclick="H.paDel('${x.id}')">Delete</button></div>`:''}</div></div>`).join('');
-  const flt=!me&&E.length>1?`<select aria-label="Employee" style="width:auto;height:40px" onchange="H.paF(this.value)"><option value="all">All employees</option>${E.map(u=>`<option value="${u.id}"${PA.f===u.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select>`:'';
-  const fu=PA.form?E.find(u=>u.id===PA.form):null;
+  const E=emps(),hv=PA.t==='hv';
+  const bd=(b,w)=>b>0?`<span class="pill Overdue">${w} ${inr(b)}</span>`:b<0?`<span class="pill Closed">Extra ${inr(-b)}</span>`:`<span class="pill Active">${hv?'Settled':'Cleared'}</span>`;
+  const flt=E.length>1?`<select aria-label="Employee" style="width:auto;height:40px" onchange="H.paF(this.value)"><option value="all">All employees</option>${E.map(u=>`<option value="${u.id}"${PA.f===u.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select>`:'';
+  let body='';
+  if(!hv){
+    const tot=E.reduce((s,u)=>s+paFor(u.id).bal,0);
+    const cards=E.map(u=>{const x=paFor(u.id);return `<div class="card"><div class="row"><b>${esc(u.name)}</b>${bd(x.bal,'To pay')}</div><div class="stats" style="margin-top:10px"><div><span class="mute">Amount given</span><br><b>${inr(x.g)}</b></div><div><span class="mute">Paid back</span><br><b>${inr(x.p)}</b></div></div><button class="btn sm" style="margin-top:10px" onclick="H.paNew('${u.id}')">Add entry</button></div>`}).join('');
+    const rows=pas().filter(x=>PA.f==='all'||x.emp===PA.f).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0)).slice(0,100).map((x,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div><b>${esc(nm(x.emp))}</b><div class="mute">${fmtD(x.date)} \u00b7 ${x.kind==='given'?'Amount given':'Paid back'}${x.note?' \u00b7 '+esc(x.note):''}</div></div><div style="text-align:right"><b style="color:${x.kind==='given'?'var(--red)':'#2e7d32'}">${x.kind==='given'?'':'\u2212 '}${inr(x.amount)}</b>${delOn('paDelete')?`<div><button class="btn sm alt" style="width:auto;margin:6px 0 0;color:var(--red)" onclick="H.paDel('${x.id}')">Delete</button></div>`:''}</div></div>`).join('');
+    body=`<div class="hero" style="margin-top:4px"><span>Employees have to pay personally</span><b>${inr(Math.max(0,tot))}</b><span>${E.length} ${E.length===1?'employee':'employees'}</span></div><div style="margin-top:12px">${cards||'<div class="card mute">No employees yet.</div>'}</div><div class="row" style="margin-top:20px"><h2 style="margin:0">Entries</h2>${flt}</div><div class="card" style="padding:0 14px;margin-top:8px">${rows||'<div class="mute" style="padding:14px 0">No entries yet.</div>'}</div>`;
+  }else{
+    const RS=E.map(u=>({u,...hvFor(u.id)})),tp=RS.reduce((s,x)=>s+x.pend,0);
+    const cards=RS.map(x=>`<div class="card"><div class="row"><b>${esc(x.u.name)}</b>${bd(x.pend,'To settle')}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"><div><span class="mute">Collected</span><br><b>${inr(x.col)}</b></div><div><span class="mute">Added</span><br><b>${inr(x.add)}</b></div><div><span class="mute">Received</span><br><b>${inr(x.rec)}</b></div></div><button class="btn sm" style="margin-top:10px" onclick="H.paHaNew('${x.u.id}')">Add to handover amount</button></div>`).join('');
+    const rows=hvAdds().filter(x=>PA.f==='all'||x.emp===PA.f).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0)).slice(0,60).map((x,i)=>`<div style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div class="row"><div><b>${esc(nm(x.emp))}</b><div class="mute">${fmtD(x.date)}${x.note?' \u00b7 '+esc(x.note):''}</div></div>${delOn('haDelete')?`<button class="btn sm alt" style="width:auto;margin:0;color:var(--red)" onclick="H.paHaDel('${x.id}')">Delete</button>`:''}</div>${hvGrid(x.prev,'Added',x.amount,x.bal)}</div>`).join('');
+    body=`<div class="hero" style="margin-top:4px"><span>Employees have to settle</span><b>${inr(Math.max(0,tp))}</b><span>Collected + added \u2212 received</span></div><div class="mute" style="margin:10px 2px 0">Add an amount here to increase what an employee has to hand over. Record money received in the Handover tab.</div><div style="margin-top:12px">${cards||'<div class="card mute">No employees yet.</div>'}</div><div class="row" style="margin-top:20px"><h2 style="margin:0">Amounts added</h2>${flt}</div><div class="card" style="padding:0 14px;margin-top:8px">${rows||'<div class="mute" style="padding:14px 0">Nothing added yet.</div>'}</div>`;
+  }
+  const fu=PA.form?E.find(u=>u.id===PA.form):null,hu=PA.ha?E.find(u=>u.id===PA.ha):null;
   const frm=fu?`<div class="ov" style="z-index:40"><div class="card" style="width:100%;max-width:380px"><b>Entry for ${esc(fu.name)}</b><label style="margin-top:12px">Balance to pay now</label><input value="${inr(Math.max(0,paFor(fu.id).bal))}" readonly disabled style="font-weight:700"><label for="pk">Type</label><select id="pk"><option value="given">Amount given to employee</option><option value="paid">Paid back by employee</option></select><label for="pa">Amount</label><input id="pa" type="number" inputmode="decimal" placeholder="Enter amount"><label for="pd">Date</label><input id="pd" type="date" value="${TODAY}" max="${TODAY}"><label for="pn">Note (optional)</label><input id="pn" maxlength="60"><button class="btn" style="margin-top:14px" onclick="H.paSave('${fu.id}')">Save</button><button class="btn alt" style="margin-top:8px" onclick="H.paNo()">Cancel</button></div></div>`:'';
-  $('pop').innerHTML=`<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 40px"><div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">${me?'My personal account':'Personal accounts'}</b><button class="btn sm" onclick="H.paClose()">Close</button></div><div class="hero" style="margin-top:12px"><span>${me?'You have to pay personally':'Employees have to pay personally'}</span><b>${inr(Math.max(0,tot))}</b><span>${me?(tot>0?'Amount given to you, not yet paid back':'Nothing to pay'):E.length+(E.length===1?' employee':' employees')}</span></div><div style="margin-top:12px">${cards||'<div class="card mute">No employees yet.</div>'}</div><div class="row" style="margin-top:20px"><h2 style="margin:0">Entries</h2>${flt}</div><div class="card" style="padding:0 14px;margin-top:8px">${rows||'<div class="mute" style="padding:14px 0">No entries yet.</div>'}</div></div></div>${frm}`}
+  const pdv=hu?Math.max(0,hvFor(hu.id).pend):0;
+  const hfrm=hu?`<div class="ov" style="z-index:40"><div class="card" style="width:100%;max-width:380px"><b>Add to ${esc(hu.name)}'s handover amount</b><label style="margin-top:12px">To settle now</label><input value="${inr(pdv)}" readonly disabled style="font-weight:700"><label for="hxa">Amount to add</label><input id="hxa" type="number" inputmode="decimal" placeholder="Enter amount" oninput="H.paHaLive(${pdv})"><div class="mute" id="hxr" style="margin-top:6px">To settle after this: ${inr(pdv)}</div><label for="hxd">Date</label><input id="hxd" type="date" value="${TODAY}" max="${TODAY}"><label for="hxn">Reason (optional)</label><input id="hxn" maxlength="60" placeholder="e.g. Shortage, advance"><button class="btn" style="margin-top:14px" onclick="H.paHaSave('${hu.id}')">Save</button><button class="btn alt" style="margin-top:8px" onclick="H.paHaNo()">Cancel</button></div></div>`:'';
+  $('pop').innerHTML=`<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 40px"><div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">Personal accounts</b><button class="btn sm" onclick="H.paClose()">Close</button></div><div class="seg"><button class="${hv?'':'on'}" onclick="H.paT('acc')">Personal account</button><button class="${hv?'on':''}" onclick="H.paT('hv')">Handover</button></div>${body}</div></div>${frm}${hfrm}`}
+
+/* ---------- login notifications (management) ---------- */
+let NT=[],NTV=false;
+const ntT=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+const ntUn=()=>{const s=+LS.get('vmf_nseen')||0;return NT.filter(n=>n.ts>s).length};
+function sendLoginNotice(){if(!ME||ME.role!=='employee')return;setDoc(doc(collection(db,'notices')),{emp:ME.uid,name:ME.name,type:'login',text:ME.name+' logged in',day:iso(new Date()),ts:Date.now()}).catch(()=>{})}
+function subNotices(){if(!own())return;const t0=Date.now();let first=true;
+  U.push(onSnapshot(query(collection(db,'notices'),where('ts','>',t0-7*864e5)),s=>{
+    NT=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.ts-a.ts);
+    if(!first)s.docChanges().forEach(c=>{if(c.type==='added'){const x=c.doc.data();if(x.ts>=t0-60000){flash(x.text+' at '+ntT(x.ts));try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('Employee login',{body:x.text+' at '+ntT(x.ts)})}catch(e){}}}});
+    first=false;if(NTV)ntDraw();else R()},()=>{}))}
+function ntDraw(){const days={};NT.forEach(n=>{(days[n.day]=days[n.day]||[]).push(n)});
+  const body=Object.keys(days).sort().reverse().map(d=>`<div class="row" style="margin:14px 2px 6px"><b>${d===TODAY?'Today':d===addDays(TODAY,-1)?'Yesterday':fmtD(d)}</b></div><div class="card" style="padding:0 14px">${days[d].map((n,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div style="display:flex;gap:10px"><span>\ud83d\udd11</span><div><b>${esc(n.name)}</b><div class="mute">Logged in</div></div></div><span class="mute">${ntT(n.ts)}</span></div>`).join('')}</div>`).join('');
+  const al=window.Notification&&Notification.permission==='default'?'<button class="btn alt" style="margin-top:10px" onclick="H.ntAlert()">Turn on phone alerts</button>':'';
+  $('pop').innerHTML=`<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 40px"><div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">Notifications</b><button class="btn sm" onclick="H.ntClose()">Close</button></div><div class="mute" style="margin:4px 0 6px">Employee logins in the last 7 days. You also get a pop-up when someone logs in while this app is open.</div>${al}${body||'<div class="card mute" style="margin-top:12px">No logins yet.</div>'}</div></div>`}
 
 /* ---------- auth + data ---------- */
 onAuthStateChanged(auth,async u=>{
-  U.forEach(f=>f());U=[];ME=null;stopLocSvc();if(PU){PU();PU=null}ST={};DEL={customers:[],loans:[],payments:[],handovers:[],personal:[],reinvest:[]};DP=[];D={users:[],customers:[],loans:[],payments:[],proofs:[],handovers:[],personal:[],reinvest:[]};
+  U.forEach(f=>f());U=[];ME=null;stopLocSvc();if(PU){PU();PU=null}ST={};DEL={customers:[],loans:[],payments:[],handovers:[],personal:[],reinvest:[],hvadds:[]};DP=[];D={users:[],customers:[],loans:[],payments:[],proofs:[],handovers:[],personal:[],reinvest:[],hvadds:[]};
   if(u){
     try{
-      {const last=+LS.get('vmf_last')||0;if(last&&Date.now()-last>IDLE){ERR='You were logged out after 2 hours of inactivity. Please log in again.';LS.del('vmf_last');await signOut(auth);return}}
+      {const last=+LS.get('vmf_last')||0;if(last&&Date.now()-last>IDLE){ERR='You were logged out after 30 minutes of inactivity. Please log in again.';LS.del('vmf_last');await signOut(auth);return}}
       let s=await getDoc(doc(db,'users',u.uid));
       if(!s.exists()){
         const b=writeBatch(db);
@@ -450,10 +524,10 @@ onAuthStateChanged(auth,async u=>{
   }
   READY=true;render();
 });
-function sub(){PL=false;startLocSvc();
+function sub(){PL=false;startLocSvc();sendLoginNotice();subNotices();
   const o=own()||spec(),ow=own(),w=(n,f)=>o?collection(db,n):query(collection(db,n),where(f,'==',ME.uid));
   const L=(n,f)=>U.push(onSnapshot(w(n,f==='lemp'?'lemp':'emp'),{includeMetadataChanges:true},s=>{const a=s.docs.map(d=>({id:d.id,...d.data(),_p:d.metadata.hasPendingWrites}));D[n]=a.filter(x=>!x.deleted);if(ow)DEL[n]=a.filter(x=>x.deleted);if(ow&&n==='loans'){migrateIds();ensureKeys()}if(n==='payments')PL=true;R()},e=>console.error(e)));
-  L('customers','emp');L('loans','emp');L('payments','lemp');if(!spec())L('handovers','emp');if(own())L('personal','emp');if(own()||spec())L('reinvest','emp');
+  L('customers','emp');L('loans','emp');L('payments','lemp');if(!spec())L('handovers','emp');if(own())L('personal','emp');if(!spec())L('hvadds','emp');if(own()||spec())L('reinvest','emp');
   if(o)U.push(onSnapshot(collection(db,'users'),s=>{D.users=s.docs.map(d=>({id:d.id,...d.data()}));R()}));
   if(ow)U.push(onSnapshot(doc(db,'meta','settings'),s=>{ST=s.exists()?s.data():{};R()},e=>console.error(e)));
   if(ow)U.push(onSnapshot(query(collection(db,'proofs'),where('deleted','==',true)),s=>{DP=s.docs.map(d=>({id:d.id,...d.data()}));R()},e=>console.error(e)));
@@ -488,16 +562,28 @@ const H=window.H={
     printDoc('Missed Days Register',missFd(MS.d)+' \u00b7 last '+WD+' days',`<div class="psub">\u2713 paid or covered \u00b7 \u2717 missed \u00b7 \u00bd part paid \u00b7 \u2013 not due</div>${kv}<h2 class="ph2">Summary by collector</h2>${sm}${sec}`,'Missed-days-'+MS.d,true)},
 
   map(){UI.pfx=false;render();if(!own())return;MP.m='live';MP.day=TODAY;MP.emp='all';MP.pins=[];MP.live=[];MP.sel=-1;mpShell();mpLoad()},
-  mpClose(){if(MP.un){MP.un();MP.un=null}$('pop').innerHTML=''},
+  mpClose(){if(MP.un){MP.un();MP.un=null}clearInterval(MP.li);cancelAnimationFrame(MP.ga);mpLive(false);$('pop').innerHTML=''},
   mpMode(m){MP.m=m;MP.pins=[];MP.sel=-1;mpShell();mpLoad()},
   mpEmp(v){MP.emp=v;mpLoad()},
   mpDay(n,v){const d=v||addDays(MP.day,n);MP.day=d>TODAY?TODAY:d;mpShell();mpLoad()},
-  mpZ(d){MP.z=Math.min(18,Math.max(2,MP.z+d));mpDraw()},
-  mpFit(){mpFit();mpDraw()},
-  mpSel(i){if(Date.now()-MP.mvd<300)return;MP.sel=i;const p=MP.pins[i];if(p){MP.lat=p.lat;MP.lng=p.lng;if(MP.z<15)MP.z=15}mpDraw();mpInfo()},
+  mpZ(d){mpZoomBy(d)},
+  mpFit(){MP.fol='';mpFit()},
+  mpSel(i){if(Date.now()-MP.mvd<300)return;MP.sel=i;const p=MP.pins[i];if(!p)return;MP.fol=MP.m==='live'?p.id:'';
+    if(MP.z<15){MP.z=16;mpCenter(p.lat,p.lng);mpRebuild()}else mpGlide(p.lat,p.lng,600);mpMarkers(true);mpInfo()},
   locNotice(){UI.pfx=false;render();$('pop').innerHTML=`<div class="ov" style="z-index:30"><div class="card" style="width:100%;max-width:380px"><b>Location sharing</b><div class="mute" style="margin:8px 0 12px">While you use this app, management can see your location, and each payment you save records where it was collected. Tap Allow, then allow location when your phone asks.</div><button class="btn" onclick="H.locOn()">Allow</button><button class="btn alt" style="margin-top:8px" onclick="H.popNo()">Not now</button></div></div>`},
   locOn(){LS.set('vmf_loc_ok','1');H.popNo();locBegin();flash('Location sharing is on')},
-  pa(){UI.pfx=false;render();if(!own())return;PA.open=true;PA.f='all';PA.form=null;paDraw()},
+  pa(t){UI.pfx=false;render();if(!own())return;PA.open=true;PA.f='all';PA.form=null;PA.ha=null;PA.t=t==='hv'?'hv':'acc';paDraw()},
+  paT(t){PA.t=t;PA.form=null;PA.ha=null;paDraw()},
+  paHaNew(id){if(!own())return;PA.ha=id;paDraw()},
+  paHaNo(){PA.ha=null;paDraw()},
+  paHaLive(pd){const a=+$('hxa').value||0;$('hxr').textContent='To settle after this: '+inr(pd+a)},
+  paHaSave(id){const a=Math.round(+$('hxa').value*100)/100,d=$('hxd').value,n=($('hxn').value||'').trim();
+    if(!(a>0))return flash('Enter the amount');if(!d||d>TODAY)return flash('Pick today or an earlier date');
+    const x=hvFor(id);setDoc(doc(collection(db,'hvadds')),{emp:id,amount:a,date:d,note:n,prev:x.pend,bal:Math.round((x.pend+a)*100)/100,by:ME.uid,ts:Date.now()}).then(()=>flash('Added to handover amount')).catch(()=>flash('Could not save'));PA.ha=null;paDraw()},
+  paHaDel(id){if(!own())return;if(!delOn('haDelete'))return flash('Delete is turned off in Maintenance room');const x=D.hvadds.find(y=>y.id===id);if(!x)return;
+    const r=prompt('Delete this added amount of '+inr(x.amount)+' for '+nm(x.emp)+'?\nIt moves to the Deleted tab and can be restored.\n\nType a reason (optional), then tap OK:');if(r===null)return;
+    updateDoc(doc(db,'hvadds',id),{deleted:true,deletedAt:Date.now(),deletedBy:ME.uid,deletedByName:ME.name,reason:r.trim()}).then(()=>flash('Entry moved to Deleted')).catch(()=>flash('Could not delete'))},
+  haRestore(id){if(!own())return;updateDoc(doc(db,'hvadds',id),{deleted:false,restoredAt:Date.now()}).then(()=>flash('Entry restored')).catch(()=>flash('Could not restore'))},
   paClose(){PA.open=false;PA.form=null;$('pop').innerHTML=''},
   paF(v){PA.f=v;paDraw()},
   paNew(id){if(!own())return;PA.form=id;paDraw()},
@@ -505,7 +591,7 @@ const H=window.H={
   paSave(id){const a=Math.round(+$('pa').value*100)/100,d=$('pd').value,k=$('pk').value,n=($('pn').value||'').trim();
     if(!(a>0))return flash('Enter the amount');if(!d||d>TODAY)return flash('Pick today or an earlier date');
     setDoc(doc(collection(db,'personal')),{emp:id,kind:k,amount:a,date:d,note:n,by:ME.uid,ts:Date.now()}).then(()=>flash('Saved')).catch(()=>flash('Could not save'));PA.form=null;paDraw()},
-  paDel(id){if(!own())return;const x=D.personal.find(y=>y.id===id);if(!x)return;
+  paDel(id){if(!own())return;if(!delOn('paDelete'))return flash('Delete is turned off in Maintenance room');const x=D.personal.find(y=>y.id===id);if(!x)return;
     const r=prompt('Delete this entry of '+inr(x.amount)+' for '+nm(x.emp)+'?\nIt moves to the Deleted tab and can be restored.\n\nType a reason (optional), then tap OK:');if(r===null)return;
     updateDoc(doc(db,'personal',id),{deleted:true,deletedAt:Date.now(),deletedBy:ME.uid,deletedByName:ME.name,reason:r.trim()}).then(()=>flash('Entry moved to Deleted')).catch(()=>flash('Could not delete'))},
   paRestore(id){if(!own())return;updateDoc(doc(db,'personal',id),{deleted:false,restoredAt:Date.now()}).then(()=>flash('Entry restored')).catch(()=>flash('Could not restore'))},
@@ -513,12 +599,15 @@ const H=window.H={
   reSave(){const a=Math.round(+$('ra').value*100)/100,d=$('rd').value,n=($('rn').value||'').trim();
     if(!(a>0))return flash('Enter the amount');if(!d||d>TODAY)return flash('Pick today or an earlier date');
     setDoc(doc(collection(db,'reinvest')),{amount:a,date:d,note:n,by:ME.uid,ts:Date.now()}).then(()=>flash('Saved')).catch(()=>flash('Could not save'));H.popNo()},
-  reDel(id){if(!own())return;const x=D.reinvest.find(y=>y.id===id);if(!x)return;
+  reDel(id){if(!own())return;if(!delOn('reDelete'))return flash('Delete is turned off in Maintenance room');const x=D.reinvest.find(y=>y.id===id);if(!x)return;
     const r=prompt('Delete this reinvestment of '+inr(x.amount)+' ('+x.date+')?\nIt moves to the Deleted tab and can be restored.\n\nType a reason (optional), then tap OK:');if(r===null)return;
     updateDoc(doc(db,'reinvest',id),{deleted:true,deletedAt:Date.now(),deletedBy:ME.uid,deletedByName:ME.name,reason:r.trim()}).then(()=>flash('Entry moved to Deleted')).catch(()=>flash('Could not delete'))},
   reRestore(id){if(!own())return;updateDoc(doc(db,'reinvest',id),{deleted:false,restoredAt:Date.now()}).then(()=>flash('Entry restored')).catch(()=>flash('Could not restore'))},
   rePdf(){const A=rns().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0)),tot=sum(A),by={};A.forEach(x=>{const m=x.date.slice(0,7);by[m]=(by[m]||0)+x.amount});const ms=Object.keys(by).sort();
     printDoc('Reinvestment Report','As on '+fmtD(TODAY),kpiTbl([['Total reinvested',inr(tot)],['Entries',String(A.length)],['This month',inr(sum(A.filter(x=>x.date.slice(0,7)===TODAY.slice(0,7))))]])+`<h2 class="ph2">By month</h2>${ptbl(['Month','Reinvested'],ms.map(m=>[mLbl(m),inr(by[m])]),['l','r'],['Total',inr(tot)])}<h2 class="ph2">All entries</h2>${ptbl(['#','Date','Note','Amount'],A.map((x,i)=>[String(i+1),fmtD(x.date),esc(x.note||''),inr(x.amount)]),['c','l','l','r'],['','','Total',inr(tot)])}`,'Reinvestment-report-'+TODAY)},
+  ntf(){UI.pfx=false;render();if(!own())return;NTV=true;LS.set('vmf_nseen',String(Date.now()));ntDraw()},
+  ntClose(){NTV=false;$('pop').innerHTML='';R()},
+  ntAlert(){try{Notification.requestPermission().then(()=>ntDraw())}catch(e){}},
   maint(){UI.pfx=false;render();if(!own())return;MR.tab='del';MR.f='all';MR.sel.clear();MR.cf=false;MR.ed=null;MR.dl=false;H.mrDraw()},
   mrDraw(){const A=mrItems(),del=MR.tab==='del',n=MR.sel.size;
     $('pop').innerHTML=`<div class="mr"><div class="mrw"><div class="mrh"><div><b>Maintenance room</b><div class="mrb">Private tools for management</div></div><button class="btn sm" onclick="H.mrClose()">Close</button></div><div class="mrt"><button class="${del?'on':''}" onclick="H.mrTab('del')">Deleted entries${A.length?' ('+A.length+')':''}</button><button class="${MR.tab==='emp'?'on':''}" onclick="H.mrTab('emp')">Employees</button><button class="${MR.tab==='set'?'on':''}" onclick="H.mrTab('set')">Settings</button></div>${del?mrDelBody(A):MR.tab==='set'?mrSetBody():mrEmpBody()}</div></div>${del?`<div class="mrbar"><button class="btn alt" onclick="H.mrAll()">Select all</button><button class="btn alt" onclick="H.mrNone()">Clear</button><button class="btn dng" style="flex:1.4" ${n?'':'disabled'} onclick="H.mrAsk()">${n?'Delete ('+n+')':'Delete'}</button></div>`:''}${MR.cf?`<div class="ov" style="z-index:40"><div class="card" style="width:100%;max-width:380px"><b style="color:var(--red,#c62828)">Delete ${n} entr${n>1?'ies':'y'} permanently?</b><div class="mute" style="margin:8px 0 12px">A backup file downloads first. This cannot be undone. Related entries (like a customer's loans) are removed only if you selected them. Enter your management PIN to confirm.</div><input id="mpin" type="password" inputmode="numeric" maxlength="6" placeholder="Your management PIN"><button class="btn dng" style="margin-top:12px" onclick="H.mrYes()">Delete permanently</button><button class="btn alt" style="margin-top:8px" onclick="H.mrNo()">Cancel</button></div></div>`:''}${MR.ed?mrSheet():''}`},
@@ -712,7 +801,7 @@ const H=window.H={
   hvSave(id){const a=Math.round(+$('ha').value*100)/100,d=$('hd').value,m=$('hm').value,n=($('hn').value||'').trim();
     if(!(a>0))return flash('Enter the amount');if(!d||d>TODAY)return flash('Pick today or an earlier date');
     const x=hvFor(id);if(a>x.pend&&!confirm('This is more than the pending '+inr(Math.max(0,x.pend))+'. Save anyway?'))return;
-    setDoc(doc(collection(db,'handovers')),{emp:id,amount:a,date:d,dnum:+d.replace(/-/g,''),time:new Date().toTimeString().slice(0,5),mode:m,note:n,by:ME.uid,ts:Date.now()}).then(()=>flash('Saved')).catch(()=>flash('Could not save'));H.popNo()},
+    setDoc(doc(collection(db,'handovers')),{emp:id,amount:a,date:d,dnum:+d.replace(/-/g,''),time:new Date().toTimeString().slice(0,5),mode:m,note:n,prev:x.pend,bal:Math.round((x.pend-a)*100)/100,by:ME.uid,ts:Date.now()}).then(()=>flash('Saved')).catch(()=>flash('Could not save'));H.popNo()},
   hdy(n){const d=addDays(UI.hd&&UI.hd<=TODAY?UI.hd:TODAY,n);UI.hd=d>TODAY?TODAY:d;render()},
   delPay(id){
     if(!own())return;if(!delOn('payDelete'))return flash('Delete is turned off in Maintenance room');const p=D.payments.find(x=>x.id===id);if(!p)return;
@@ -1005,19 +1094,24 @@ function reports(){
 }
 async function commitAll(ops){for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(o=>b.update(o[0],o[1]));await b.commit()}}
 const hvs=()=>D.handovers||[];
-const hvFor=id=>{const col=sum(D.payments.filter(p=>p.emp===id)),rec=sum(hvs().filter(h=>h.emp===id));return{col,rec,pend:col-rec,tc:sum(D.payments.filter(p=>p.emp===id&&p.date===TODAY)),tr:sum(hvs().filter(h=>h.emp===id&&h.date===TODAY))}};
+const hvAdds=()=>D.hvadds||[];
+const hvCell=(l,v)=>`<div><span class="mute" style="font-size:11px">${l}</span><br><b>${v}</b></div>`;
+const hvGrid=(prev,lbl,amt,bal)=>`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;background:var(--soft);border-radius:10px;padding:8px 10px">${hvCell('Previous',prev!=null?inr(prev):'\u2014')}${hvCell(lbl,inr(amt))}${hvCell('Balance',bal!=null?inr(bal):'\u2014')}</div>`;
+const hvFor=id=>{const col=sum(D.payments.filter(p=>p.emp===id)),add=sum(hvAdds().filter(h=>h.emp===id)),rec=sum(hvs().filter(h=>h.emp===id));return{col,add,rec,pend:col+add-rec,tc:sum(D.payments.filter(p=>p.emp===id&&p.date===TODAY)),tr:sum(hvs().filter(h=>h.emp===id&&h.date===TODAY))}};
 function cashTab(){
   if(!(own()||spec())){const x=hvFor(ME.uid),q=Math.max(0,x.pend);return `<h2 style="margin-top:0">Handover</h2><div class="hero" style="margin-top:8px"><span>Amount to settle to management</span><b>${inr(q)}</b><span>${q>0?'Please hand this over to management':'Nothing pending'}</span></div>`}
   const me=!(own()||spec()),E=me?[{id:ME.uid,name:ME.name}]:emps();
   const RS=E.map(u=>({u,...hvFor(u.id)})),tp=RS.reduce((s,x)=>s+x.pend,0);
   const bdg=q=>q>0?`<span class="pill Overdue">Pending ${inr(q)}</span>`:q<0?`<span class="pill Closed">Extra ${inr(-q)}</span>`:'<span class="pill Active">Settled</span>';
-  const cards=RS.map(x=>`<div class="card"><div class="row"><b>${esc(x.u.name)}</b>${bdg(x.pend)}</div><div class="stats" style="margin-top:10px"><div><span class="mute">${me?'To settle':'Collected'}</span><br><b>${inr(x.col)}</b></div><div><span class="mute">${me?'Given to management':'Received'}</span><br><b>${inr(x.rec)}</b></div></div><div class="mute" style="margin-top:8px">Today: collected ${inr(x.tc)} \u00b7 ${me?'given':'received'} ${inr(x.tr)}</div>${own()?`<button class="btn sm" style="margin-top:10px" onclick="H.hvNew('${x.u.id}')">Record received</button>`:''}</div>`).join('');
+  const cards=RS.map(x=>`<div class="card"><div class="row"><b>${esc(x.u.name)}</b>${bdg(x.pend)}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"><div><span class="mute">Collected</span><br><b>${inr(x.col)}</b></div><div><span class="mute">Added</span><br><b>${inr(x.add)}</b></div><div><span class="mute">Received</span><br><b>${inr(x.rec)}</b></div></div><div class="mute" style="margin-top:8px">Today: collected ${inr(x.tc)} \u00b7 ${me?'given':'received'} ${inr(x.tr)}</div>${own()?`<button class="btn sm" style="margin-top:10px" onclick="H.hvNew('${x.u.id}')">Record received</button>`:''}</div>`).join('');
   const hd=UI.hd&&UI.hd<=TODAY?UI.hd:TODAY;
-  const src=hvs().filter(h=>h.date===hd&&(!UI.hf||UI.hf==='all'||h.emp===UI.hf)).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const src=hvs().map(h=>({...h,t:'paid'})).concat(hvAdds().map(h=>({...h,t:'add'}))).filter(h=>h.date===hd&&(!UI.hf||UI.hf==='all'||h.emp===UI.hf)).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const paidT=sum(src.filter(h=>h.t==='paid'));
   const day=d=>d===TODAY?'Today':d===addDays(TODAY,-1)?'Yesterday':fmtD(d);
-  const rows=src.map((h,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div>${me?'':`<b>${esc(nm(h.emp))}</b>`}<div class="mute">${h.time||''} \u00b7 ${esc(h.mode)}${h.note?' \u00b7 '+esc(h.note):''}</div></div><div style="display:flex;align-items:center;gap:10px"><b>${inr(h.amount)}</b>${own()&&hvDelOn()?`<button class="btn sm alt" style="width:auto;margin:0;color:var(--red)" onclick="H.delHv('${h.id}')">Delete</button>`:''}</div></div>`).join('');
+  const rows=src.map((h,i)=>{const ad=h.t==='add',dl=ad?(own()&&delOn('haDelete')?`<button class="btn sm alt" style="width:auto;margin:0;color:var(--red)" onclick="H.paHaDel('${h.id}')">Delete</button>`:''):(own()&&hvDelOn()?`<button class="btn sm alt" style="width:auto;margin:0;color:var(--red)" onclick="H.delHv('${h.id}')">Delete</button>`:'');
+    return `<div style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div class="row"><div><b>${esc(nm(h.emp))}</b> <span class="pill ${ad?'Overdue':'Active'}" style="margin-left:6px">${ad?'Added':'Paid'}</span><div class="mute">${[h.time,ad?'':h.mode,h.note].filter(Boolean).map(esc).join(' \u00b7 ')}</div></div>${dl}</div>${hvGrid(h.prev,ad?'Added':'Paid',h.amount,h.bal)}</div>`}).join('');
   const flt=!me&&E.length>1?`<select aria-label="Employee" style="width:auto;height:40px" onchange="H.set('hf',this.value)"><option value="all">All employees</option>${E.map(u=>`<option value="${u.id}"${UI.hf===u.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select>`:'';
-  return `<h2 style="margin-top:0">Handover</h2><div class="hero" style="margin-top:8px"><span>${me?'Pending to give management':'Pending with employees'}</span><b>${inr(tp)}</b><span>${me?'Collected minus what you have given':E.length+(E.length===1?' employee':' employees')}</span></div><div style="margin-top:12px">${cards||'<div class="card mute">No employees yet.</div>'}</div><div class="row" style="margin-top:20px"><h2 style="margin:0">${me?'Given to management':'Received entries'}</h2>${flt}</div><div class="row" style="margin-top:8px"><button class="back" onclick="H.hdy(-1)">\u2039 Prev</button><input type="date" value="${hd}" max="${TODAY}" aria-label="Date" style="width:auto;height:44px" onchange="H.set('hd',this.value||'${TODAY}')"><button class="back" style="${hd>=TODAY?'opacity:.4':''}" onclick="H.hdy(1)">Next \u203a</button></div><div class="row" style="margin:14px 2px 6px"><b>${day(hd)}</b><b>${inr(sum(src))}</b></div>${src.length?`<div class="card" style="padding:0 14px">${rows}</div>`:'<div class="card mute">No entries on this date.</div>'}`}
+  return `<h2 style="margin-top:0">Handover</h2><div class="hero" style="margin-top:8px"><span>${me?'Pending to give management':'Pending with employees'}</span><b>${inr(tp)}</b><span>${me?'Collected minus what you have given':E.length+(E.length===1?' employee':' employees')}</span></div><div style="margin-top:12px">${cards||'<div class="card mute">No employees yet.</div>'}</div><div class="row" style="margin-top:20px"><h2 style="margin:0">${me?'Given to management':'Entries'}</h2>${flt}</div><div class="row" style="margin-top:8px"><button class="back" onclick="H.hdy(-1)">\u2039 Prev</button><input type="date" value="${hd}" max="${TODAY}" aria-label="Date" style="width:auto;height:44px" onchange="H.set('hd',this.value||'${TODAY}')"><button class="back" style="${hd>=TODAY?'opacity:.4':''}" onclick="H.hdy(1)">Next \u203a</button></div><div class="row" style="margin:14px 2px 6px"><b>${day(hd)}</b><b>${inr(paidT)}</b></div>${src.length?`<div class="card" style="padding:0 14px">${rows}</div>`:'<div class="card mute">No entries on this date.</div>'}`}
 function deletedTab(){
   const dt=x=>new Date(x.deletedAt).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const meta=x=>`<div class="mute" style="margin-top:6px">Deleted by ${esc(disp(x.deletedByName||'Management'))} on ${dt(x)}${x.reason?'<br>Reason: '+esc(x.reason):''}</div>`;
@@ -1027,10 +1121,11 @@ function deletedTab(){
     return `<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="pill Closed">Customer</span></div><div class="mute">${ls.length} loan(s) \u00b7 ${ps.length} payment(s), ${inr(sum(ps))} collected</div>${meta(c)}${rb('restoreCust',c.id,'Restore customer')}</div>`}).join('');
   const pays=DEL.payments.filter(p=>!p.via).sort((a,b)=>b.deletedAt-a.deletedAt).map(p=>`<div class="card"><div class="row"><b>${inr(p.amount)} \u00b7 ${esc(cust(p.cid).name)}</b><span class="pill Closed">Payment</span></div><div class="mute">${p.date} ${p.time} \u00b7 ${p.mode} \u00b7 by ${esc(nm(p.emp))}</div>${meta(p)}${rb('restorePay',p.id,'Restore payment')}</div>`).join('');
   const hvl=DEL.handovers.slice().sort((a,b)=>b.deletedAt-a.deletedAt).map(h=>`<div class="card"><div class="row"><b>${inr(h.amount)} \u00b7 ${esc(nm(h.emp))}</b><span class="pill Closed">Received</span></div><div class="mute">${h.date} ${esc(h.time||'')} \u00b7 ${esc(h.mode)}${h.note?' \u00b7 '+esc(h.note):''}</div>${meta(h)}${rb('restoreHv',h.id,'Restore entry')}</div>`).join('');
+  const hal=DEL.hvadds.slice().sort((a,b)=>b.deletedAt-a.deletedAt).map(x=>`<div class="card"><div class="row"><b>${inr(x.amount)} \u00b7 ${esc(nm(x.emp))}</b><span class="pill Closed">Handover add</span></div><div class="mute">${x.date}${x.note?' \u00b7 '+esc(x.note):''}</div>${meta(x)}${rb('haRestore',x.id,'Restore entry')}</div>`).join('');
   const pal=DEL.personal.slice().sort((a,b)=>b.deletedAt-a.deletedAt).map(x=>`<div class="card"><div class="row"><b>${inr(x.amount)} \u00b7 ${esc(nm(x.emp))}</b><span class="pill Closed">Personal</span></div><div class="mute">${x.date} \u00b7 ${x.kind==='given'?'Amount given':'Paid back'}${x.note?' \u00b7 '+esc(x.note):''}</div>${meta(x)}${rb('paRestore',x.id,'Restore entry')}</div>`).join('');
   const ril=DEL.reinvest.slice().sort((a,b)=>b.deletedAt-a.deletedAt).map(x=>`<div class="card"><div class="row"><b>${inr(x.amount)} \u00b7 Reinvestment</b><span class="pill Closed">Reinvest</span></div><div class="mute">${x.date}${x.note?' \u00b7 '+esc(x.note):''}</div>${meta(x)}${rb('reRestore',x.id,'Restore entry')}</div>`).join('');
   const prs=DP.filter(p=>!p.via).sort((a,b)=>b.deletedAt-a.deletedAt).map(p=>`<div class="card"><div class="row"><b>${esc(p.type)} \u00b7 ${esc(cust(p.cid).name)}</b><span class="pill Closed">Document</span></div><img src="${esc(p.data)}" alt="${esc(p.type)}" style="width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin-top:8px">${meta(p)}${rb('restoreProof',p.id,'Restore document')}</div>`).join('');
-    return '<h2 style="margin-top:0">Deleted entries</h2><div class="mute">Deleted items are kept here with who deleted them and when. Employees cannot delete anything.</div>'+((cs+pays+hvl+pal+ril+prs)||'<div class="card mute" style="margin-top:12px">Nothing has been deleted.</div>');
+    return '<h2 style="margin-top:0">Deleted entries</h2><div class="mute">Deleted items are kept here with who deleted them and when. Employees cannot delete anything.</div>'+((cs+pays+hvl+hal+pal+ril+prs)||'<div class="card mute" style="margin-top:12px">Nothing has been deleted.</div>');
 }
 function subProofs(id){
   if(PU){PU();PU=null}D.proofs=[];
@@ -1064,7 +1159,7 @@ function loginView(){return `${BAN}<div class="card"><h2 style="margin-top:0">Lo
 
 function head(){
   const pc=D.payments.filter(p=>p._p).length;
-  return `${BAN}<header><div><b>${esc(disp(ME.name))}</b> <span class="mute">\u00b7 ${ME.role==='owner'?'Management':ME.role==='spectator'?'View only':'Employee'}</span></div><div class="pfm"><button class="btn sm" onclick="H.pfm()">${esc(disp(ME.name||'?').trim().charAt(0).toUpperCase())} &#9662;</button>${UI.pfx?`<div class="pmenu">${own()?'<button onclick="H.maint()">Maintenance room</button><button onclick="H.map()">Employee map</button><button onclick="H.pa()">Personal accounts</button>':''}${ME.role==='employee'&&locOk()?`<div class="mute" style="padding:12px 16px">Location sharing: ${LOCERR?'Blocked in phone settings':LOCI?'On':'Off'}</div>${LOCI?'':'<button onclick="H.locNotice()">Turn on location sharing</button>'}`:''}<button onclick="H.out()">Log out</button></div>`:''}</div></header>`
+  return `${BAN}<header><div><b>${esc(disp(ME.name))}</b> <span class="mute">\u00b7 ${ME.role==='owner'?'Management':ME.role==='spectator'?'View only':'Employee'}</span></div><div class="pfm"><button class="btn sm" onclick="H.pfm()">${esc(disp(ME.name||'?').trim().charAt(0).toUpperCase())} &#9662;${own()&&ntUn()?`<span class="nbadge">${ntUn()}</span>`:''}</button>${UI.pfx?`<div class="pmenu">${own()?'<button onclick="H.maint()">Maintenance room</button><button onclick="H.map()">Employee map</button><button onclick="H.pa()">Personal accounts</button><button onclick="H.ntf()">Notifications'+(ntUn()?' ('+ntUn()+')':'')+'</button>':''}${ME.role==='employee'&&locOk()?`<div class="mute" style="padding:12px 16px">Location sharing: ${LOCERR?'Blocked in phone settings':LOCI?'On':'Off'}</div>${LOCI?'':'<button onclick="H.locNotice()">Turn on location sharing</button>'}`:''}<button onclick="H.out()">Log out</button></div>`:''}</div></header>`
    +(!navigator.onLine?`<div class="bar">You are offline. Payments are saved on this phone and sync later.</div>`:'')
    +(pc?`<div class="bar">${pc} payment${pc>1?'s':''} pending sync</div>`:'');
 }
