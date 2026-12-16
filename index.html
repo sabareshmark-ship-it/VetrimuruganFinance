@@ -322,6 +322,14 @@ const due=l=>addDays(l.disbursal,100);
 const status=l=>l.amount-paid(l)<=0?'Closed':TODAY>due(l)?'Overdue':'Active';
 const lastPay=l=>lp(l).reduce((m,p)=>p.date>m?p.date:m,l.disbursal);
 const openLoan=cid=>D.loans.find(l=>l.cid===cid&&status(l)!=='Closed');
+const closedLoans=()=>D.loans.filter(l=>status(l)==='Closed');
+const monLbl=m=>new Date(m+'-15T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+function prevLoans(c,cur){
+  const old=D.loans.filter(x=>x.cid===c.id&&status(x)==='Closed'&&(!cur||x.id!==cur.id)).sort((a,b)=>a.disbursal<b.disbursal?1:-1);
+  if(!old.length)return '';
+  return `<h2>${cur?'Previous loans':'Closed loans'}</h2>`+old.map(x=>{const pd=paid(x),open=UI.hist===x.id;
+    const pr=lp(x).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.time<b.time?-1:1)).map(p=>`<tr><td>${p.date}</td><td>${p.mode}</td><td>${esc(nm(p.emp))}</td><td><b>${inr(p.amount)}</b></td></tr>`).join('');
+    return `<div class="card"><div class="row"><b>Loan ${LID(x)}</b><span class="pill Closed">Closed</span></div><div class="stats" style="margin-top:10px"><div><span class="mute">Loan amount</span><br><b>${inr(x.amount)}</b></div><div><span class="mute">Repaid</span><br><b>${inr(pd)}</b></div></div><div class="mute" style="margin-top:8px">Disbursed ${x.disbursal} \u00b7 Closed ${lastPay(x)}</div><button class="btn sm alt" style="margin-top:10px" onclick="H.hist('${x.id}')">${open?'Hide payments':'View payments'}</button>${open?`<div class="tbl" style="margin-top:10px"><table><tr><th>Date</th><th>Mode</th><th>By</th><th>Amount</th></tr>${pr}</table></div>`:''}</div>`}).join('')}
 const dly=l=>l.amount/100;
 const paidTo=(l,d)=>lp(l).reduce((s,p)=>p.date<=d?s+p.amount:s,0);
 const behindAt=(l,d,pd)=>Math.max(0,Math.round(Math.min(Math.max(diff(d,l.disbursal),0),100)*dly(l)-paidTo(l,pd||d)));
@@ -773,8 +781,10 @@ const H=window.H={
       setTimeout(()=>{UI.shown=null;render()},30000);
     }catch(e){flash('Wrong PIN')}
   },
-  pdf(k){k==='day'?pdfDay():k==='week'?pdfWeek():pdfSum()},
+  pdf(k){k==='day'?pdfDay():k==='week'?pdfWeek():k==='mon'?pdfMon():pdfSum()},
   dy(n){UI.rd=addDays(UI.rd||TODAY,n);render()},
+  hist(id){UI.hist=UI.hist===id?'':id;render()},
+  mo(n){const p=(UI.mon||TODAY.slice(0,7)).split('-').map(Number),d=new Date(p[0],p[1]-1+n,1),s=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');UI.mon=s>TODAY.slice(0,7)?TODAY.slice(0,7):s;render()},
   wk(n){UI.rw=addDays(weekStart(UI.rw||TODAY),n);render()},
   saveCust(){
     const n=$('cdn').value.trim();if(!n)return warn('Name cannot be empty');
@@ -1089,9 +1099,29 @@ function repWeek(){
   <h2>Day by day</h2>${tbl(['Day','Entries','Amount'],days)}${splitTables(ps)}
   ${own()?`<button class="btn" onclick="H.pdf('week')">Download this week (PDF)</button>`:''}`;
 }
+function monData(){const m=UI.mon||TODAY.slice(0,7),inM=d=>d&&d.slice(0,7)===m,ps=D.payments.filter(p=>inM(p.date)),nl=D.loans.filter(l=>inM(l.disbursal)),cl=D.loans.filter(l=>status(l)==='Closed'&&inM(lastPay(l)));
+  const re=sum(rns().filter(x=>inM(x.date))),hr=sum(hvs().filter(x=>inM(x.date)));
+  const dd={};ps.forEach(p=>{(dd[p.date]=dd[p.date]||[]).push(p)});
+  return{m,ps,nl,cl,re,hr,days:Object.keys(dd).sort().map(d=>({d,n:dd[d].length,t:sum(dd[d])}))}}
+function repMon(){const x=monData(),nd=x.days.length;
+  const dr=x.days.map(d=>`<tr><td>${fmtD(d.d)}</td><td>${d.n}</td><td><b>${inr(d.t)}</b></td></tr>`).join('');
+  return `<div class="row"><button class="back" onclick="H.mo(-1)">\u2039 Prev</button><input type="month" value="${x.m}" max="${TODAY.slice(0,7)}" aria-label="Month" style="width:auto;height:44px" onchange="H.set('mon',this.value||'${TODAY.slice(0,7)}')"><button class="back" style="${x.m>=TODAY.slice(0,7)?'opacity:.4':''}" onclick="H.mo(1)">Next \u203a</button></div>
+  <div class="hero" style="margin-top:12px"><span>Monthly report: ${monLbl(x.m)}</span><b>${inr(sum(x.ps))}</b><span>${x.ps.length} ${x.ps.length===1?'entry':'entries'} collected${nd?' \u00b7 avg '+inr(sum(x.ps)/nd)+' per collection day':''}</span></div>
+  <div class="stats"><div class="stat"><b>${x.nl.length}</b><span class="mute">New loans (${inr(x.nl.reduce((s,l)=>s+(l.given||0),0))} given)</span></div><div class="stat"><b>${x.cl.length}</b><span class="mute">Loans closed</span></div><div class="stat"><b>${inr(x.re)}</b><span class="mute">Reinvested</span></div>${own()?`<div class="stat"><b>${inr(x.hr)}</b><span class="mute">Received from employees</span></div>`:''}</div>
+  <h2>Day by day</h2>${tbl(['Date','Entries','Amount'],dr,'No collections in this month')}${splitTables(x.ps)}
+  ${own()?`<button class="btn" onclick="H.pdf('mon')">Download this month (PDF)</button>`:''}`}
+function pdfMon(){const x=monData(),ps=x.ps,tot=sum(ps),nd=x.days.length;
+  const kv=kpiTbl([['Total collected',inr(tot)],['Entries',String(ps.length)],['Average per collection day',inr(nd?tot/nd:0)],['New loans',String(x.nl.length)],['Cash given',inr(x.nl.reduce((s,l)=>s+(l.given||0),0))],['Loans closed',String(x.cl.length)],['Reinvested',inr(x.re)],['Received from employees',inr(x.hr)]],4);
+  const [yy,mm]=x.m.split('-').map(Number),dim=new Date(yy,mm,0).getDate(),vals=[],lb=[];
+  for(let i=1;i<=dim;i++){const d=x.m+'-'+String(i).padStart(2,'0');lb.push(String(i));vals.push(sum(ps.filter(p=>p.date===d)))}
+  const rows=ps.slice().sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1).map((p,i)=>[String(i+1),p.date,p.time,lidOf(p.lid),esc(cust(p.cid).name),p.mode,esc(nm(p.emp)),inr(p.amount)]);
+  const body=`<h2 class="ph2">Key figures</h2>${kv}<h2 class="ph2">Day by day</h2>${ptbl(['Date','Entries','Amount'],x.days.map(d=>[fmtD(d.d),String(d.n),inr(d.t)]),['l','r','r'],['Total',String(ps.length),inr(tot)])}`
+   +chartBox('Daily collections',chartSVG('bar',lb,[{name:'Collected',vals,color:CC[0]}],{h:210,title:'Daily collections'}))
+   +splitP(ps)+`<h2 class="ph2">All collections</h2>${ptbl(['#','Date','Time','Loan ID','Customer','Mode','Collected by','Amount'],rows,['c','l','l','l','l','l','l','r'],['','','','','','','Total',inr(tot)])}`;
+  printDoc('Monthly Collection Report',monLbl(x.m),body,'Monthly-report-'+x.m)}
 function reports(){
   const b=(k,t)=>`<button class="${UI.rep===k?'on':''}" onclick="H.set('rep','${k}')">${t}</button>`;
-  return `<h2 style="margin-top:0">Reports</h2><div class="seg">${b('sum','Summary')}${b('day','Daily')}${b('week','Weekly')}${b('ins','Insights')}${b('re','Reinvest')}<button onclick="H.miss()">Missed</button></div>`+(UI.rep==='re'?repRe():UI.rep==='day'?repDay():UI.rep==='week'?repWeek():UI.rep==='ins'?repIns():repSummary());
+  return `<h2 style="margin-top:0">Reports</h2><div class="seg">${b('sum','Summary')}${b('day','Daily')}${b('week','Weekly')}${b('mon','Monthly')}${b('ins','Insights')}${b('re','Reinvest')}<button onclick="H.miss()">Missed</button></div>`+(UI.rep==='re'?repRe():UI.rep==='mon'?repMon():UI.rep==='day'?repDay():UI.rep==='week'?repWeek():UI.rep==='ins'?repIns():repSummary());
 }
 async function commitAll(ops){for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(o=>b.update(o[0],o[1]));await b.commit()}}
 const hvs=()=>D.handovers||[];
@@ -1209,20 +1239,24 @@ function custTab(){
     const l=openLoan(c.id);
     let o=`<button class="back" onclick="H.c(null)">\u2039 All customers</button><h2 style="margin-top:0">${esc(c.name)}</h2><div class="mute">${esc(c.phone)} \u00b7 Collector: ${esc(nm(c.emp))}</div>`;
     o+=SEG();if(UI.sub==='details')return o+detailsView(c);
-    if(!l)return o+'<div class="card mute">No active loan. See the Loans tab for history.</div>';
+    if(!l)return o+'<div class="card mute">No active loan.</div>'+prevLoans(c,null);
     const pd=paid(l),dl=diff(due(l),TODAY);
     o+=`<div class="card"><div class="row"><b>Loan ${LID(l)}</b><span class="pill ${status(l)}">${status(l)}</span></div><div class="stats" style="margin-top:10px"><div><span class="mute">Loan amount</span><br><b>${inr(l.amount)}</b></div><div><span class="mute">Given in hand</span><br><b>${inr(l.given)}</b></div><div><span class="mute">Repaid</span><br><b>${inr(pd)}</b></div><div><span class="mute">Balance</span><br><b>${inr(l.amount-pd)}</b></div></div><div class="prog"><i style="width:${Math.min(100,pd/l.amount*100)}%"></i></div><div class="mute" style="margin-top:8px">Disbursed ${l.disbursal}${bdl(l)?' <b style="color:var(--red)">('+esc(bdl(l))+')</b>':''} \u00b7 Due ${due(l)} (${dl>=0?dl+' days left':-dl+' days overdue'})</div>${spec()?'':`<button class="btn alt" style="margin-top:12px" onclick="H.qr('${l.id}')">Customer QR code</button>`}</div>`;
     const rows=lp(l).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.time<b.time?1:-1)).map(p=>`<tr><td>${p.date}${bdLabel(p)?`<div class="mute" style="color:var(--red)">${esc(bdLabel(p))}</div>`:''}</td><td>${p.time}</td><td>${p.mode}</td><td>${esc(nm(p.emp))}</td><td><b>${inr(p.amount)}</b>${p._p?' <span class="pill sync">Pending</span>':''}</td>${own()&&delOn('payDelete')?`<td><button class="btn sm" style="color:var(--red)" onclick="H.delPay('${p.id}')">Delete</button></td>`:''}</tr>`).join('');
-    return o+`<h2>Payment history</h2><div class="card tbl"><table><tr><th>Date</th><th>Time</th><th>Mode</th><th>By</th><th>Amount</th>${own()&&delOn('payDelete')?'<th></th>':''}</tr>${rows}</table></div>`;
+    return o+prevLoans(c,l)+`<h2>Payment history</h2><div class="card tbl"><table><tr><th>Date</th><th>Time</th><th>Mode</th><th>By</th><th>Amount</th>${own()&&delOn('payDelete')?'<th></th>':''}</tr>${rows}</table></div>`;
   }
-  const nb=D.customers.filter(c=>bOf(c)>0).length;
-  const items=D.customers.filter(c=>UI.cf!=='behind'||bOf(c)>0).sort(UI.cs==='behind'?(a,b)=>bOf(b)-bOf(a)||(a.name<b.name?-1:1):(a,b)=>a.name<b.name?-1:1).map(c=>{
+  const act=D.customers.filter(c=>openLoan(c.id)||!D.loans.some(l=>l.cid===c.id)),CL=closedLoans().sort((a,b)=>lastPay(a)<lastPay(b)?1:-1);
+  const nb=act.filter(c=>bOf(c)>0).length;
+  const segc=`<div class="seg"><button class="${UI.cl==='closed'?'':'on'}" onclick="H.set('cl','act')">Active (${act.length})</button><button class="${UI.cl==='closed'?'on':''}" onclick="H.set('cl','closed')">Closed loans (${CL.length})</button></div>`;
+  const items=act.filter(c=>UI.cf!=='behind'||bOf(c)>0).sort(UI.cs==='behind'?(a,b)=>bOf(b)-bOf(a)||(a.name<b.name?-1:1):(a,b)=>a.name<b.name?-1:1).map(c=>{
     const l=openLoan(c.id);
     if(!l)return `<div class="card row" style="cursor:pointer" onclick="H.c('${c.id}')"><b>${esc(c.name)}</b><span class="pill Closed">No active loan</span></div>`;
     const st=status(l),pd=paid(l),idle=diff(TODAY,lastPay(l)),bh=behind(l);
     return `<div class="card" style="cursor:pointer" onclick="H.c('${c.id}')"><div class="row"><b>${esc(c.name)}</b><span class="pill ${st}">${st}</span></div><div class="row mute"><span>Balance ${inr(l.amount-pd)} of ${inr(l.amount)}</span><span>${idle>=7?'No payment in '+idle+' days':'Last paid '+lastPay(l)}</span></div>${bh>0?`<div style="color:var(--red);font-weight:700;margin-top:6px">Behind ${bTxt(l,bh)}</div>`:''}<div class="prog"><i style="width:${Math.min(100,pd/l.amount*100)}%;${st==='Overdue'?'background:var(--red)':''}"></i></div></div>`}).join('');
   const ctl=`<div class="row" style="gap:8px;margin:10px 0"><select aria-label="Show" style="width:auto;flex:1;height:44px" onchange="H.set('cf',this.value)"><option value="all">All customers</option><option value="behind"${UI.cf==='behind'?' selected':''}>Behind only (${nb})</option></select><select aria-label="Sort" style="width:auto;flex:1;height:44px" onchange="H.set('cs',this.value)"><option value="az">A to Z</option><option value="behind"${UI.cs==='behind'?' selected':''}>Most behind first</option></select></div>`;
-  return `<div class="row"><h2 style="margin:0">Customers</h2>${(own()||ME.canAdd)?`<button class="btn sm" onclick="H.c('new')">+ New</button>`:''}</div>${ctl}${items||'<div class="card mute">No customers yet.'+(own()?' Tap + New to add the first one.':'')+'</div>'}`;
+  if(UI.cl==='closed'){const cr=CL.map(l=>`<div class="card" style="cursor:pointer" onclick="H.c('${l.cid}')"><div class="row"><b>${esc(cust(l.cid).name)}</b><span class="pill Closed">Closed</span></div><div class="row mute"><span>${LID(l)} \u00b7 ${inr(l.amount)}</span><span>Closed ${fmtD(lastPay(l))}</span></div></div>`).join('');
+    return `<div class="row"><h2 style="margin:0">Customers</h2>${(own()||ME.canAdd)?`<button class="btn sm" onclick="H.c('new')">+ New</button>`:''}</div>${segc}${cr||'<div class="card mute">No closed loans yet.</div>'}`}
+  return `<div class="row"><h2 style="margin:0">Customers</h2>${(own()||ME.canAdd)?`<button class="btn sm" onclick="H.c('new')">+ New</button>`:''}</div>${segc}${ctl}${items||'<div class="card mute">No customers yet.'+(own()?' Tap + New to add the first one.':'')+'</div>'}`;
 }
 
 function loansTab(){
