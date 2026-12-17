@@ -23,6 +23,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:18p
 #mpt img{position:absolute;width:256px;height:256px;max-width:none;opacity:0;transition:opacity .25s;pointer-events:none;user-select:none}
 .mpw{position:absolute;width:0;height:0;z-index:3;transition:left 1.2s linear,top 1.2s linear}
 .mpa{position:absolute;left:0;top:0;border-radius:50%;border:1px solid;transform:translate(-50%,-50%);pointer-events:none}
+.hvt{white-space:nowrap;font-size:12px}.hvt th,.hvt td{padding:8px 4px!important}
 .mpk.fr{animation:mpp 1.6s infinite}@keyframes mpp{0%{box-shadow:0 0 0 0 rgba(46,125,50,.55)}100%{box-shadow:0 0 0 14px rgba(46,125,50,0)}}
 .mr{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 120px}.mrw{max-width:560px;margin:0 auto}
 .mrh{display:flex;justify-content:space-between;align-items:center;gap:8px}.mrh b{font-size:20px}
@@ -360,7 +361,7 @@ function syncShares(){
   });
   if(own())DEL.loans.forEach(l=>{if(l.qk&&c[l.id]!=='del')deleteDoc(doc(db,'shares',l.qk)).then(()=>save(l.id,'del')).catch(()=>{})});
 }
-function R(){syncSoon();if(PA.open&&!PA.form&&!PA.ha)paDraw();if(Date.now()<HOLD)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('app').contains(a)){dirty=true;return}render()}
+function R(){syncSoon();if(PA.open&&!PA.form&&!PA.ha)(PA.mine?paMine():paDraw());if(Date.now()<HOLD)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('app').contains(a)){dirty=true;return}render()}
 $('app').addEventListener('focusout',()=>{if(dirty){dirty=false;setTimeout(render,400)}});
 window.addEventListener('online',render);window.addEventListener('offline',render);
 
@@ -475,6 +476,10 @@ function repRe(){
   const mr=Object.keys(by).sort().reverse().map(m=>`<tr><td>${mLbl(m)}</td><td>${inr(by[m])}</td></tr>`).join('');
   const rows=A.slice(0,100).map((x,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div><b>${fmtD(x.date)}</b><div class="mute">${x.note?esc(x.note):'Reinvestment'}</div></div><div style="text-align:right"><b>${inr(x.amount)}</b>${own()&&delOn('reDelete')?`<div><button class="btn sm alt" style="width:auto;margin:6px 0 0;color:var(--red)" onclick="H.reDel('${x.id}')">Delete</button></div>`:''}</div></div>`).join('');
   return `<div class="hero"><span>Total reinvested</span><b>${inr(tot)}</b><span>This month ${inr(tm)}</span></div>${own()?'<button class="btn" style="margin-top:12px" onclick="H.reNew()">+ Add reinvestment</button>':''}<h2>By month</h2><div class="card tbl"><table><tr><th>Month</th><th>Reinvested</th></tr>${mr||'<tr><td colspan="2" class="mute">None yet</td></tr>'}</table></div><h2>Entries</h2><div class="card" style="padding:0 14px">${rows||'<div class="mute" style="padding:14px 0">No entries yet.</div>'}</div>${own()?'<button class="btn" style="margin-top:12px" onclick="H.rePdf()">Download reinvestment report (PDF)</button>':''}`}
+function paMine(){
+  const x=paFor(ME.uid),bal=Math.max(0,x.bal);
+  const rows=pas().slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0)).map((e,i)=>`<div class="row" style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div><b>${e.kind==='given'?'Amount given to you':'Paid back by you'}</b><div class="mute">${fmtD(e.date)}${e.note?' \u00b7 '+esc(e.note):''}</div></div><b style="color:${e.kind==='given'?'var(--red)':'#2e7d32'}">${e.kind==='given'?'':'\u2212 '}${inr(e.amount)}</b></div>`).join('');
+  $('pop').innerHTML=`<div style="position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 40px"><div style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">My personal account</b><button class="btn sm" onclick="H.paClose()">Close</button></div><div class="hero" style="margin-top:12px"><span>You have to pay personally</span><b>${inr(bal)}</b><span>${bal>0?'Amount given to you, not yet paid back':'Nothing to pay'}</span></div><div class="stats" style="margin-top:12px"><div class="stat"><b>${inr(x.g)}</b><span class="mute">Amount given</span></div><div class="stat"><b>${inr(x.p)}</b><span class="mute">Paid back</span></div></div><h2>Entries</h2><div class="card" style="padding:0 14px">${rows||'<div class="mute" style="padding:14px 0">No entries yet.</div>'}</div></div></div>`}
 function paDraw(){
   const E=emps(),hv=PA.t==='hv';
   const bd=(b,w)=>b>0?`<span class="pill Overdue">${w} ${inr(b)}</span>`:b<0?`<span class="pill Closed">Extra ${inr(-b)}</span>`:`<span class="pill Active">${hv?'Settled':'Cleared'}</span>`;
@@ -536,7 +541,7 @@ function sub(){PL=false;startLocSvc();sendLoginNotice();subNotices();
   if(ME.role==='employee')U.push(onSnapshot(query(collection(db,'payments'),where('emp','==',ME.uid)),s=>{D.mypay=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.deleted);R()},e=>console.error(e)));
   const o=own()||spec(),ow=own(),w=(n,f)=>o?collection(db,n):query(collection(db,n),where(f,'==',ME.uid));
   const L=(n,f)=>U.push(onSnapshot(w(n,f==='lemp'?'lemp':'emp'),{includeMetadataChanges:true},s=>{const a=s.docs.map(d=>({id:d.id,...d.data(),_p:d.metadata.hasPendingWrites}));D[n]=a.filter(x=>!x.deleted);if(ow)DEL[n]=a.filter(x=>x.deleted);if(ow&&n==='loans'){migrateIds();ensureKeys()}if(n==='payments')PL=true;R()},e=>console.error(e)));
-  L('customers','emp');L('loans','emp');L('payments','lemp');if(!spec())L('handovers','emp');if(own())L('personal','emp');if(!spec())L('hvadds','emp');if(own()||spec())L('reinvest','emp');
+  L('customers','emp');L('loans','emp');L('payments','lemp');if(!spec())L('handovers','emp');if(!spec())L('personal','emp');if(!spec())L('hvadds','emp');if(own()||spec())L('reinvest','emp');
   if(o)U.push(onSnapshot(collection(db,'users'),s=>{D.users=s.docs.map(d=>({id:d.id,...d.data()}));R()}));
   if(ow)U.push(onSnapshot(doc(db,'meta','settings'),s=>{ST=s.exists()?s.data():{};R()},e=>console.error(e)));
   if(ow)U.push(onSnapshot(query(collection(db,'proofs'),where('deleted','==',true)),s=>{DP=s.docs.map(d=>({id:d.id,...d.data()}));R()},e=>console.error(e)));
@@ -581,6 +586,7 @@ const H=window.H={
     if(MP.z<15){MP.z=16;mpCenter(p.lat,p.lng);mpRebuild()}else mpGlide(p.lat,p.lng,600);mpMarkers(true);mpInfo()},
   locNotice(){UI.pfx=false;render();$('pop').innerHTML=`<div class="ov" style="z-index:30"><div class="card" style="width:100%;max-width:380px"><b>Location sharing</b><div class="mute" style="margin:8px 0 12px">While you use this app, management can see your location, and each payment you save records where it was collected. Tap Allow, then allow location when your phone asks.</div><button class="btn" onclick="H.locOn()">Allow</button><button class="btn alt" style="margin-top:8px" onclick="H.popNo()">Not now</button></div></div>`},
   locOn(){LS.set('vmf_loc_ok','1');H.popNo();locBegin();flash('Location sharing is on')},
+  myPa(){UI.pfx=false;render();if(own()||spec())return;PA.open=true;PA.mine=true;paMine()},
   pa(t){UI.pfx=false;render();if(!own())return;PA.open=true;PA.f='all';PA.form=null;PA.ha=null;PA.t=t==='hv'?'hv':'acc';paDraw()},
   paT(t){PA.t=t;PA.form=null;PA.ha=null;paDraw()},
   paHaNew(id){if(!own())return;PA.ha=id;paDraw()},
@@ -593,7 +599,7 @@ const H=window.H={
     const r=prompt('Delete this added amount of '+inr(x.amount)+' for '+nm(x.emp)+'?\nIt moves to the Deleted tab and can be restored.\n\nType a reason (optional), then tap OK:');if(r===null)return;
     updateDoc(doc(db,'hvadds',id),{deleted:true,deletedAt:Date.now(),deletedBy:ME.uid,deletedByName:ME.name,reason:r.trim()}).then(()=>flash('Entry moved to Deleted')).catch(()=>flash('Could not delete'))},
   haRestore(id){if(!own())return;updateDoc(doc(db,'hvadds',id),{deleted:false,restoredAt:Date.now()}).then(()=>flash('Entry restored')).catch(()=>flash('Could not restore'))},
-  paClose(){PA.open=false;PA.form=null;$('pop').innerHTML=''},
+  paClose(){PA.open=false;PA.mine=false;PA.form=null;$('pop').innerHTML=''},
   paF(v){PA.f=v;paDraw()},
   paNew(id){if(!own())return;PA.form=id;paDraw()},
   paNo(){PA.form=null;paDraw()},
@@ -783,6 +789,7 @@ const H=window.H={
   },
   pdf(k){k==='day'?pdfDay():k==='week'?pdfWeek():k==='mon'?pdfMon():pdfSum()},
   dy(n){UI.rd=addDays(UI.rd||TODAY,n);render()},
+  hmo(n){const p=(UI.hm||TODAY.slice(0,7)).split('-').map(Number),d=new Date(p[0],p[1]-1+n,1),s=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');UI.hm=s>TODAY.slice(0,7)?TODAY.slice(0,7):s;render()},
   hist(id){UI.hist=UI.hist===id?'':id;render()},
   mo(n){const p=(UI.mon||TODAY.slice(0,7)).split('-').map(Number),d=new Date(p[0],p[1]-1+n,1),s=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');UI.mon=s>TODAY.slice(0,7)?TODAY.slice(0,7):s;render()},
   wk(n){UI.rw=addDays(weekStart(UI.rw||TODAY),n);render()},
@@ -1131,19 +1138,21 @@ const hvGrid=(prev,lbl,amt,bal)=>`<div style="display:grid;grid-template-columns
 const HP=()=>(own()||spec())?D.payments:(D.mypay||[]);
 const hvFor=id=>{const col=sum(HP().filter(p=>p.emp===id)),add=sum(hvAdds().filter(h=>h.emp===id)),rec=sum(hvs().filter(h=>h.emp===id));return{col,add,rec,pend:col+add-rec,tc:sum(HP().filter(p=>p.emp===id&&p.date===TODAY)),tr:sum(hvs().filter(h=>h.emp===id&&h.date===TODAY))}};
 function cashTab(){
-  if(!(own()||spec())){const x=hvFor(ME.uid),q=Math.max(0,x.pend);return `<h2 style="margin-top:0">Handover</h2><div class="hero" style="margin-top:8px"><span>Amount to settle to management</span><b>${inr(q)}</b><span>${q>0?'Please hand this over to management':'Nothing pending'}</span></div>`}
+  if(!(own()||spec())){const x=hvFor(ME.uid),q=Math.max(0,x.pend);return `<h2 style="margin-top:0">Handover</h2><div class="hero" style="margin-top:8px"><span>Amount to settle to management</span><b>${inr(q)}</b><span>${q>0?'Please hand this over to management':'Nothing pending'}</span></div>${(()=>{const pb=Math.max(0,paFor(ME.uid).bal);return `<div class="card" style="margin-top:12px;cursor:pointer" onclick="H.myPa()"><div class="row"><b>Personal account</b><span class="pill ${pb>0?'Overdue':'Active'}">${pb>0?'To pay '+inr(pb):'Nothing to pay'}</span></div><div class="mute" style="margin-top:4px">Amount you have to pay personally. Tap for details.</div></div>`})()}`}
   const me=!(own()||spec()),E=me?[{id:ME.uid,name:ME.name}]:emps();
   const RS=E.map(u=>({u,...hvFor(u.id)})),tp=RS.reduce((s,x)=>s+x.pend,0);
   const bdg=q=>q>0?`<span class="pill Overdue">Pending ${inr(q)}</span>`:q<0?`<span class="pill Closed">Extra ${inr(-q)}</span>`:'<span class="pill Active">Settled</span>';
   const cards=RS.map(x=>`<div class="card"><div class="row"><b>${esc(x.u.name)}</b>${bdg(x.pend)}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"><div><span class="mute">Collected</span><br><b>${inr(x.col)}</b></div><div><span class="mute">Added</span><br><b>${inr(x.add)}</b></div><div><span class="mute">Received</span><br><b>${inr(x.rec)}</b></div></div><div class="mute" style="margin-top:8px">Today: collected ${inr(x.tc)} \u00b7 ${me?'given':'received'} ${inr(x.tr)}</div>${own()?`<button class="btn sm" style="margin-top:10px" onclick="H.hvNew('${x.u.id}')">Record received</button>`:''}</div>`).join('');
-  const hd=UI.hd&&UI.hd<=TODAY?UI.hd:TODAY;
-  const src=hvs().map(h=>({...h,t:'paid'})).concat(hvAdds().map(h=>({...h,t:'add'}))).filter(h=>h.date===hd&&(!UI.hf||UI.hf==='all'||h.emp===UI.hf)).sort((a,b)=>(b.ts||0)-(a.ts||0));
-  const paidT=sum(src.filter(h=>h.t==='paid'));
-  const day=d=>d===TODAY?'Today':d===addDays(TODAY,-1)?'Yesterday':fmtD(d);
-  const rows=src.map((h,i)=>{const ad=h.t==='add',dl=ad?(own()&&delOn('haDelete')?`<button class="btn sm alt" style="width:auto;margin:0;color:var(--red)" onclick="H.paHaDel('${h.id}')">Delete</button>`:''):(own()&&hvDelOn()?`<button class="btn sm alt" style="width:auto;margin:0;color:var(--red)" onclick="H.delHv('${h.id}')">Delete</button>`:'');
-    return `<div style="padding:12px 0;${i?'border-top:1px solid var(--soft)':''}"><div class="row"><div><b>${esc(nm(h.emp))}</b> <span class="pill ${ad?'Overdue':'Active'}" style="margin-left:6px">${ad?'Added':'Paid'}</span><div class="mute">${[h.time,ad?'':h.mode,h.note].filter(Boolean).map(esc).join(' \u00b7 ')}</div></div>${dl}</div>${hvGrid(h.prev,ad?'Added':'Paid',h.amount,h.bal)}</div>`}).join('');
+  const hm=UI.hm&&UI.hm<=TODAY.slice(0,7)?UI.hm:TODAY.slice(0,7);
+  const all=hvs().map(h=>({...h,t:'paid'})).concat(hvAdds().map(h=>({...h,t:'add'}))).filter(h=>h.date.slice(0,7)===hm&&(!UI.hf||UI.hf==='all'||h.emp===UI.hf)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0));
+  const monPaid=sum(all.filter(h=>h.t==='paid')),monAdd=sum(all.filter(h=>h.t==='add'));
+  const G=[];all.forEach(h=>{let g=G[G.length-1];if(!g||g.d!==h.date){g={d:h.date,r:[]};G.push(g)}g.r.push(h)});
+  const hasDel=own()&&(hvDelOn()||delOn('haDelete'));
+  const xb=h=>{const ad=h.t==='add',ok=ad?(own()&&delOn('haDelete')):(own()&&hvDelOn());return ok?`<button class="btn sm alt" style="width:auto;margin:0;padding:3px 9px;color:var(--red)" onclick="H.${ad?'paHaDel':'delHv'}('${h.id}')">\u2715</button>`:''};
+  const tr=h=>{const ad=h.t==='add';return `<tr><td><b>${esc(nm(h.emp))}</b></td><td>${h.time||'\u2014'}</td><td>${ad?'<span style="color:var(--red);font-weight:700">Added</span>':esc(h.mode)}</td><td>${h.prev!=null?inr(h.prev):'\u2014'}</td><td><b>${ad?'+ ':''}${inr(h.amount)}</b></td><td>${h.bal!=null?'<b>'+inr(h.bal)+'</b>':'\u2014'}</td>${hasDel?`<td>${xb(h)}</td>`:''}</tr>`};
+  const list=G.length?`<div class="card tbl" style="margin-top:12px;padding:0"><table class="hvt"><tr><th>Name</th><th>Time</th><th>Mode</th><th>Prev</th><th>Paid</th><th>Bal</th>${hasDel?'<th></th>':''}</tr>${G.map(g=>{const dp=sum(g.r.filter(h=>h.t==='paid'));return `<tr><td colspan="${hasDel?7:6}" style="background:var(--soft);font-weight:700">${fmtD(g.d)} <span class="mute" style="font-weight:400">\u00b7 ${dp?'Received '+inr(dp):'Added only'}</span></td></tr>`+g.r.map(tr).join('')}).join('')}</table></div>`:'';
   const flt=!me&&E.length>1?`<select aria-label="Employee" style="width:auto;height:40px" onchange="H.set('hf',this.value)"><option value="all">All employees</option>${E.map(u=>`<option value="${u.id}"${UI.hf===u.id?' selected':''}>${esc(u.name)}</option>`).join('')}</select>`:'';
-  return `<h2 style="margin-top:0">Handover</h2><div class="hero" style="margin-top:8px"><span>${me?'Pending to give management':'Pending with employees'}</span><b>${inr(tp)}</b><span>${me?'Collected minus what you have given':E.length+(E.length===1?' employee':' employees')}</span></div><div style="margin-top:12px">${cards||'<div class="card mute">No employees yet.</div>'}</div><div class="row" style="margin-top:20px"><h2 style="margin:0">${me?'Given to management':'Entries'}</h2>${flt}</div><div class="row" style="margin-top:8px"><button class="back" onclick="H.hdy(-1)">\u2039 Prev</button><input type="date" value="${hd}" max="${TODAY}" aria-label="Date" style="width:auto;height:44px" onchange="H.set('hd',this.value||'${TODAY}')"><button class="back" style="${hd>=TODAY?'opacity:.4':''}" onclick="H.hdy(1)">Next \u203a</button></div><div class="row" style="margin:14px 2px 6px"><b>${day(hd)}</b><b>${inr(paidT)}</b></div>${src.length?`<div class="card" style="padding:0 14px">${rows}</div>`:'<div class="card mute">No entries on this date.</div>'}`}
+  return `<h2 style="margin-top:0">Handover</h2><div class="hero" style="margin-top:8px"><span>Pending with employees</span><b>${inr(tp)}</b><span>${E.length+(E.length===1?' employee':' employees')}</span></div><div style="margin-top:12px">${cards||'<div class="card mute">No employees yet.</div>'}</div><div class="row" style="margin-top:20px"><h2 style="margin:0">Monthly record</h2>${flt}</div><div class="row" style="margin-top:8px"><button class="back" onclick="H.hmo(-1)">\u2039 Prev</button><input type="month" value="${hm}" max="${TODAY.slice(0,7)}" aria-label="Month" style="width:auto;height:44px" onchange="H.set('hm',this.value||'${TODAY.slice(0,7)}')"><button class="back" style="${hm>=TODAY.slice(0,7)?'opacity:.4':''}" onclick="H.hmo(1)">Next \u203a</button></div><div class="card" style="margin-top:10px"><div class="row"><b>${monLbl(hm)}</b><span class="mute">${all.length} ${all.length===1?'entry':'entries'}</span></div><div class="stats" style="margin-top:8px"><div><span class="mute">Received</span><br><b>${inr(monPaid)}</b></div><div><span class="mute">Added</span><br><b>${inr(monAdd)}</b></div></div></div>${list||'<div class="card mute" style="margin-top:12px">No entries in this month.</div>'}`}
 function deletedTab(){
   const dt=x=>new Date(x.deletedAt).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const meta=x=>`<div class="mute" style="margin-top:6px">Deleted by ${esc(disp(x.deletedByName||'Management'))} on ${dt(x)}${x.reason?'<br>Reason: '+esc(x.reason):''}</div>`;
@@ -1191,7 +1200,7 @@ function loginView(){return `${BAN}<div class="card"><h2 style="margin-top:0">Lo
 
 function head(){
   const pc=D.payments.filter(p=>p._p).length;
-  return `${BAN}<header><div><b>${esc(disp(ME.name))}</b> <span class="mute">\u00b7 ${ME.role==='owner'?'Management':ME.role==='spectator'?'View only':'Employee'}</span></div><div class="pfm"><button class="btn sm" onclick="H.pfm()">${esc(disp(ME.name||'?').trim().charAt(0).toUpperCase())} &#9662;${own()&&ntUn()?`<span class="nbadge">${ntUn()}</span>`:''}</button>${UI.pfx?`<div class="pmenu">${own()?'<button onclick="H.maint()">Maintenance room</button><button onclick="H.map()">Employee map</button><button onclick="H.pa()">Personal accounts</button><button onclick="H.ntf()">Notifications'+(ntUn()?' ('+ntUn()+')':'')+'</button>':''}${ME.role==='employee'&&locOk()?`<div class="mute" style="padding:12px 16px">Location sharing: ${LOCERR?'Blocked in phone settings':LOCI?'On':'Off'}</div>${LOCI?'':'<button onclick="H.locNotice()">Turn on location sharing</button>'}`:''}<button onclick="H.out()">Log out</button></div>`:''}</div></header>`
+  return `${BAN}<header><div><b>${esc(disp(ME.name))}</b> <span class="mute">\u00b7 ${ME.role==='owner'?'Management':ME.role==='spectator'?'View only':'Employee'}</span></div><div class="pfm"><button class="btn sm" onclick="H.pfm()">${esc(disp(ME.name||'?').trim().charAt(0).toUpperCase())} &#9662;${own()&&ntUn()?`<span class="nbadge">${ntUn()}</span>`:''}</button>${UI.pfx?`<div class="pmenu">${own()?'<button onclick="H.maint()">Maintenance room</button><button onclick="H.map()">Employee map</button><button onclick="H.pa()">Personal accounts</button><button onclick="H.ntf()">Notifications'+(ntUn()?' ('+ntUn()+')':'')+'</button>':''}${ME.role==='employee'?'<button onclick="H.myPa()">My personal account</button>':''}${ME.role==='employee'&&locOk()?`<div class="mute" style="padding:12px 16px">Location sharing: ${LOCERR?'Blocked in phone settings':LOCI?'On':'Off'}</div>${LOCI?'':'<button onclick="H.locNotice()">Turn on location sharing</button>'}`:''}<button onclick="H.out()">Log out</button></div>`:''}</div></header>`
    +(!navigator.onLine?`<div class="bar">You are offline. Payments are saved on this phone and sync later.</div>`:'')
    +(pc?`<div class="bar">${pc} payment${pc>1?'s':''} pending sync</div>`:'');
 }
